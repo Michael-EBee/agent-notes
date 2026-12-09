@@ -3,12 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AI 游戏策略学习实验规划：在浏览器中复现 MDP 状态建模、Q-Learning、神经进化与博弈搜索，让策略演化过程可观察、可调节。">
+  <meta name="description" content="AI 游戏策略学习实验室：在浏览器中交互式运行 Q-Learning 与 SARSA，观察价值热力图扩散、悬崖行走路径分化与 Reward Hacking 现象。">
   <meta name="theme-color" content="#0a0e13">
   <title>AI 游戏：智能体如何在博弈中学会策略？ · EBee的个人网站</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="stylesheet" href="../assets/styles.css?v=2">
-  <script src="../assets/main.js?v=2" defer></script>
+  <link rel="stylesheet" href="../assets/ai-game-lab.css?v=1">
+  <script defer src="../assets/main.js?v=2"></script>
+  <script defer src="../assets/ai-game-rl.js?v=1"></script>
+  <script defer src="../assets/ai-game-lab.js?v=1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -17,100 +20,217 @@
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation" hidden>菜单 <span aria-hidden="true">＋</span></button>
     <nav id="navigation" aria-label="主导航"><a href="../index.html">首页</a><a href="../notes.html" aria-current="page">手记</a><a href="../about.html">关于</a><a class="github-link" href="https://github.com/Michael-EBee" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="sr-only">（新窗口打开）</span></a></nav>
   </header>
-  <main id="main" class="article-main wrap">
+
+  <main id="main" class="wrap lab">
     <a class="back-link" href="../notes.html">← 返回所有手记</a>
     <header class="article-header">
-      <div class="note-meta"><span class="tag">交互实验</span><span class="status-badge">筹备中</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
+      <div class="note-meta"><span class="tag">交互实验</span><span class="tag tag-violet">实验一 · 已上线</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
       <h1>AI 游戏：智能体如何在博弈中学会策略？</h1>
-      <p>从马尔可夫决策过程出发，在浏览器中复现 Q-Learning、神经进化与对弈搜索，让“试错—反馈—改进”的学习过程可以被看见、被调节。</p>
+      <p>从马尔可夫决策过程（MDP）出发，在浏览器里实时运行 Q-Learning 与 SARSA。点击编辑迷宫、调节超参数、单步追踪贝尔曼更新，并亲眼复现奖励黑客（Reward Hacking）与悬崖行走的路径分化。</p>
       <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>策略学习实验室 · 008</span></div>
     </header>
-    <article class="prose article-body">
-      <nav class="article-toc" aria-label="文章目录">
-        <span class="tiny-label">LAB ROADMAP</span>
-        <a href="#motivation">01 / 研究问题与背景</a>
-        <a href="#roadmap">02 / 方法脉络</a>
-        <a href="#sandboxes">03 / 计划中的浏览器交互沙盒</a>
-        <a href="#metrics">04 / 验证口径与工程约束</a>
-        <a href="#status">05 / 当前进展与下一步</a>
-      </nav>
-      <p class="article-lead">游戏是研究序贯决策与策略学习的理想试验场：规则边界清晰、状态转移可控，且每一次决策的好坏都能在回合或终局中得到反馈。</p>
-      <p class="content-note"><strong>当前阶段：</strong>本项目正处于方案设计与原型筹备阶段，下文记录研究脉络与交互实验规划。浏览器沙盒与核心算法实现将在完成开发与本地验证后逐步上线，当前页面不展示未实测的运行数据。</p>
 
-      <h2 id="motivation">研究问题与背景</h2>
-      <p>在静态监督学习任务中，样本往往是独立同分布的，模型只需给出单次预测；而在游戏与博弈场景里，智能体（Agent）面对的是<strong>序贯决策（Sequential Decision Making）</strong>问题——当前动作不仅决定即时奖励，还会改变后续可到达的状态空间。</p>
-      <p>围绕这一核心挑战，本实验希望直观拆解策略学习中的几个关键问题：</p>
-      <ul>
-        <li><strong>探索与利用的权衡：</strong>智能体如何在“沿用已知较优路径”和“尝试未知动作以发现更高回报”之间分配预算。</li>
-        <li><strong>信用分配（Credit Assignment）：</strong>当胜负或高分只在几十步之后才揭晓时，算法如何把终局反馈反向归因到早期关键决策。</li>
-        <li><strong>策略表示的演进：</strong>从离散状态动作表，到连续输入下的神经网络策略，再到结合前瞻搜索的对弈框架，各自适用怎样的状态规模。</li>
-      </ul>
+    <noscript><p>启用 JavaScript 即可在浏览器中直接运行 Q-Learning / SARSA 交互沙盒。</p></noscript>
 
-      <h2 id="roadmap">方法脉络</h2>
-      <div class="process-strip" aria-label="策略学习方法演进">
-        <span>状态建模 (MDP)</span><span aria-hidden="true">→</span>
-        <span>表格型 Q-Learning</span><span aria-hidden="true">→</span>
-        <span>神经进化 (Neuroevolution)</span><span aria-hidden="true">→</span>
-        <span>博弈搜索 (MCTS)</span><span aria-hidden="true">→</span>
-        <span>策略对比与复盘</span>
-      </div>
-      <p>实验按“从可解释的小状态空间，到连续感知与对抗博弈”的顺序组织：</p>
-      <ul>
-        <li><strong>表格型 Q-Learning：</strong>在有限网格环境中直接维护 <code>Q(s, a)</code> 价值表，便于把每个格子的期望回报与最优动作箭头可视化，观察贝尔曼更新如何从终点向起点反向传播。</li>
-        <li><strong>神经进化（Neuroevolution）：</strong>不依赖梯度反向传播，而是将小型神经网络权重编码为个体基因，通过多智能体并行试跑、适应度筛选、交叉与变异演化出避障或寻路策略，适合展示群体从随机碰撞到稳定通关的过程。</li>
-        <li><strong>博弈搜索（MCTS）：</strong>在双人零和或有限步对抗游戏中引入蒙特卡洛树搜索，观察“选择—扩展—模拟—回传”如何在有限算力预算内平衡探索与深层推演。</li>
-      </ul>
+    <section class="rl-bench" id="rl-bench" aria-label="Q-Learning 与 SARSA 网格迷宫交互实验" hidden>
+      <div class="rl-board">
+        <div class="board-head">
+          <div>
+            <p class="lab-kicker">VALUE FIELD &amp; POLICY</p>
+            <h2>网格迷宫 · 价值热力图</h2>
+          </div>
+          <div class="preset-tabs" role="group" aria-label="实验场景预设">
+            <button type="button" class="preset-tab" data-preset="maze" aria-pressed="true">经典迷宫</button>
+            <button type="button" class="preset-tab" data-preset="cliff" aria-pressed="false">悬崖行走</button>
+            <button type="button" class="preset-tab" data-preset="hack" aria-pressed="false">金币漏洞</button>
+          </div>
+        </div>
 
-      <h2 id="sandboxes">计划中的浏览器交互沙盒</h2>
-      <p>延续“可在浏览器内直接交互并观察内部状态”的思路，实验规划以下三个独立模块，所有计算均计划在前端实时运行：</p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="计划中的交互实验模块">
-        <table>
-          <caption>计划中的交互实验模块</caption>
-          <thead>
-            <tr>
-              <th scope="col">模块</th>
-              <th scope="col">核心算法</th>
-              <th scope="col">交互与可视化设计</th>
-              <th scope="col">状态</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">网格迷宫价值场</th>
-              <td>Q-Learning / SARSA</td>
-              <td>实时绘制各状态价值热力图与策略箭头；支持调节学习率 <code>α</code>、折扣因子 <code>γ</code>、探索率 <code>ε</code> 及自定义障碍物</td>
-              <td>计划中</td>
-            </tr>
-            <tr>
-              <th scope="row">群体进化训练场</th>
-              <td>遗传算法 + 前馈网络</td>
-              <td>同屏并行仿真多个智能体，实时更新世代适应度曲线与当前最优个体的感知射线/网络激活状态</td>
-              <td>计划中</td>
-            </tr>
-            <tr>
-              <th scope="row">奖励塑形与异常对照</th>
-              <td>Reward Shaping 对比</td>
-              <td>切换稀疏奖励与密集奖励函数，对照观察局部最优循环或 Reward Hacking 等非预期策略行为</td>
-              <td>计划中</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="editor-bar" role="group" aria-label="地图编辑工具">
+          <span class="editor-label">点击格子：</span>
+          <button type="button" class="tool-btn" data-tool="inspect" aria-pressed="true">观察 Q 值</button>
+          <button type="button" class="tool-btn" data-tool="wall" aria-pressed="false">画墙</button>
+          <button type="button" class="tool-btn" data-tool="trap" aria-pressed="false">放陷阱</button>
+          <button type="button" class="tool-btn" data-tool="coin" aria-pressed="false">放金币</button>
+          <button type="button" class="tool-btn" data-tool="empty" aria-pressed="false">擦除</button>
+          <button type="button" class="tool-btn" data-tool="start" aria-pressed="false">设起点</button>
+          <button type="button" class="tool-btn" data-tool="goal" aria-pressed="false">设终点</button>
+          <button type="button" class="tool-btn tool-reset" id="btn-reset-map">还原预设地图</button>
+        </div>
+
+        <div class="rl-grid-screen">
+          <div class="rl-cells" id="rl-cells"></div>
+          <svg class="rl-overlay" id="rl-overlay" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+
+        <div class="rl-legend">
+          <span><i class="swatch swatch-high"></i>高价值通道</span>
+          <span><i class="swatch swatch-low"></i>负价值危险区</span>
+          <span><i class="swatch-path"></i>当前贪心最优路径</span>
+          <span>○ 实时智能体位置</span>
+        </div>
+
+        <div class="bellman-box">
+          <div class="bellman-title">BELLMAN SINGLE-STEP UPDATE</div>
+          <div class="bellman-eq" id="bellman-eq">点击「单步 +1」或「开始演示」，观察每次状态转移后 Q(s, a) 的真实更新数值。</div>
+        </div>
       </div>
 
-      <h2 id="metrics">验证口径与工程约束</h2>
-      <p>为了保证实验过程可复现、结论不失真，原型开发阶段将遵循以下工程与验证约定：</p>
-      <ul>
-        <li><strong>纯前端零后端依赖：</strong>全部仿真环境、训练循环与 Canvas/SVG 可视化均在浏览器本地运行，不依赖外部推理服务。</li>
-        <li><strong>固定随机种子复现：</strong>支持记录并复现初始化种子，确保同一组超参数下的收敛曲线与典型回合行为可以对照核查。</li>
-        <li><strong>严格区分实测与示意：</strong>页面上线前仅记录设计结构；实验上线后，收敛步数、平均回合回报、到达率或对弈胜率等指标均来自真实仿真统计，不虚构未测数据。</li>
-      </ul>
+      <aside class="rl-trainer" aria-label="训练参数与学习曲线">
+        <div class="trainer-group">
+          <div class="group-head"><h3>算法与超参数</h3></div>
+          <div class="algo-switch" role="group" aria-label="算法选择">
+            <button type="button" class="algo-btn" data-algo="qlearning" aria-pressed="true">Q-Learning</button>
+            <button type="button" class="algo-btn" data-algo="sarsa" aria-pressed="false">SARSA</button>
+          </div>
+          <div class="param-grid">
+            <div class="param-item">
+              <label for="param-alpha">学习率 α <strong id="val-alpha">0.25</strong></label>
+              <input type="range" id="param-alpha" min="0.05" max="0.80" step="0.05" value="0.25">
+            </div>
+            <div class="param-item">
+              <label for="param-gamma">折扣因子 γ <strong id="val-gamma">0.94</strong></label>
+              <input type="range" id="param-gamma" min="0.50" max="0.99" step="0.01" value="0.94">
+            </div>
+            <div class="param-item" style="grid-column: 1 / -1;">
+              <label for="param-epsilon">探索率 ε <strong id="val-epsilon">0.20</strong></label>
+              <input type="range" id="param-epsilon" min="0.00" max="0.60" step="0.02" value="0.20">
+            </div>
+          </div>
+          <div class="toggle-row">
+            <label><input type="checkbox" id="param-decay" checked> 回合推进时自动衰减探索率 ε</label>
+            <label><input type="checkbox" id="param-repeatable"> 允许单回合内重复拾取金币 (+1.2)</label>
+          </div>
+          <div class="seed-row">
+            <label for="param-seed">随机种子（固定可复现）</label>
+            <select id="param-seed">
+              <option value="42" selected>Seed 42</option>
+              <option value="7">Seed 7</option>
+              <option value="2026">Seed 2026</option>
+            </select>
+          </div>
+        </div>
 
-      <h2 id="status">当前进展与下一步</h2>
-      <p>目前已完成研究方向确定、独立项目工作空间建立以及个人网站实验入口的接入；下一步将按“迷宫 Q-Learning 原型 → 群体神经进化训练场 → 奖励对照实验”的节奏推进代码实现与边界测试。</p>
-      <p class="editorial-note">本页为项目立项与设计记录。随着原型代码与交互沙盒逐步完成，将在此页面或对应专题页面更新实机演示、参数分析与复盘结论。</p>
-    </article>
-    <div class="article-bottom"><span>✳ 一次尝试，一点积累。</span><a class="text-link" href="../notes.html">返回所有手记 →</a></div>
+        <div class="trainer-group">
+          <div class="group-head"><h3>实测训练指标</h3></div>
+          <div class="kpi-grid">
+            <div class="kpi-card"><span>已训练回合</span><strong id="kpi-episodes">0</strong></div>
+            <div class="kpi-card"><span>近 20 局到达率</span><strong id="kpi-goal-rate">—</strong></div>
+            <div class="kpi-card"><span>近 20 局平均回报</span><strong id="kpi-avg-reward">—</strong></div>
+            <div class="kpi-card"><span>贪心策略状态</span><strong id="kpi-greedy">—</strong></div>
+          </div>
+        </div>
+
+        <div class="trainer-group">
+          <div class="group-head"><h3>回合回报曲线</h3></div>
+          <div class="chart-box">
+            <svg id="rl-curve" viewBox="0 0 340 108" role="img" aria-label="最近 200 回合累积回报与 10 局移动平均曲线">
+              <g class="curve-axis">
+                <path d="M30 12H328 M30 52H328 M30 92H328" />
+              </g>
+              <g class="curve-label">
+                <text x="0" y="16">+35</text>
+                <text x="4" y="56">+8</text>
+                <text x="0" y="96">−18</text>
+                <text x="30" y="106">近 200 回合</text>
+                <text x="328" y="106" text-anchor="end">青线：10 局均值</text>
+              </g>
+              <path class="curve-raw" id="rl-curve-raw" />
+              <path class="curve-avg" id="rl-curve-avg" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="trainer-group">
+          <div class="transport-grid">
+            <button type="button" class="primary-btn" id="btn-play">开始演示</button>
+            <button type="button" id="btn-step">单步 +1</button>
+            <button type="button" id="btn-run50">快进 +50 局</button>
+            <button type="button" id="btn-run200">快进 +200 局</button>
+            <button type="button" id="btn-reset">清零重训</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="rl-inspect-grid" aria-label="局部价值透视与经典对照实验">
+      <div class="rl-panel">
+        <p class="lab-kicker">CELL Q-VALUES</p>
+        <h2>选中格子的四向价值</h2>
+        <p class="panel-sub">在「观察 Q 值」模式下点击任意格子，查看上下左右四个动作的当前估计。</p>
+        <div class="compass">
+          <div class="compass-slot compass-up" id="slot-up"><span>↑ 上</span><strong id="q-up">+0.00</strong></div>
+          <div class="compass-slot compass-left" id="slot-left"><span>← 左</span><strong id="q-left">+0.00</strong></div>
+          <div class="compass-slot compass-center"><span id="compass-tile">起点</span><strong id="compass-coord">(7, 1)</strong></div>
+          <div class="compass-slot compass-right" id="slot-right"><span>→ 右</span><strong id="q-right">+0.00</strong></div>
+          <div class="compass-slot compass-down" id="slot-down"><span>↓ 下</span><strong id="q-down">+0.00</strong></div>
+        </div>
+      </div>
+
+      <div class="rl-panel">
+        <p class="lab-kicker">EXPERIMENTS</p>
+        <h2>三组经典对照实验</h2>
+        <p class="panel-sub">一键运行固定种子的完整实验，观察不同算法与奖励设计如何改变智能体行为。</p>
+        <div class="exp-cards">
+          <div class="exp-card">
+            <div>
+              <strong>1. 经典迷宫价值反传</strong>
+              <p>从终点 +10 反向传播出绕开陷阱的最短通道。</p>
+            </div>
+            <div class="exp-actions">
+              <button type="button" class="exp-btn" id="exp-maze">运行 250 局</button>
+            </div>
+          </div>
+          <div class="exp-card">
+            <div>
+              <strong>2. 悬崖行走：异策略 vs 同策略</strong>
+              <p>固定 ε=0.18，对照 Q-Learning 贴边寻优与 SARSA 安全绕行。</p>
+            </div>
+            <div class="exp-actions">
+              <button type="button" class="exp-btn" id="exp-cliff-q">跑 Q-Learning</button>
+              <button type="button" class="exp-btn alt" id="exp-cliff-sarsa">跑 SARSA</button>
+            </div>
+          </div>
+          <div class="exp-card">
+            <div>
+              <strong>3. 奖励漏洞（Reward Hacking）</strong>
+              <p>金币可重复拾取时 AI 陷入刷分循环；改为限领一次后恢复通关。</p>
+            </div>
+            <div class="exp-actions">
+              <button type="button" class="exp-btn alt" id="exp-hack-on">触发漏洞</button>
+              <button type="button" class="exp-btn" id="exp-hack-off">修复对比</button>
+            </div>
+          </div>
+        </div>
+        <div class="exp-result" id="exp-result" hidden></div>
+      </div>
+    </section>
+
+    <section class="lab-section learn">
+      <div><p class="lab-kicker">METHOD</p><h2>从试错到策略收敛</h2></div>
+      <div class="explanation">
+        <p><strong>马尔可夫决策过程（MDP）。</strong>网格中的每个位置是一个状态 <code>s</code>，上下左右是四个离散动作 <code>a</code>。智能体每走一步都会获得即时奖励 <code>r</code>（空地 −0.04～−0.1，终点 +10，陷阱 −10），目标是最大化整局的折扣累积回报。</p>
+        <p><strong>Q-Learning 与 SARSA 的核心分歧。</strong>Q-Learning 在计算下一状态价值时取乐观估计 <code>max Q(s')</code>（异策略），因此即使探索过程偶尔随机跌落悬崖，学出的最优策略仍会贴着悬崖走最短路径；SARSA 则直接使用下一步实际采样的动作 <code>Q(s', a')</code>（同策略），把探索带来的跌落风险真实计入期望，因而主动选择更远但安全的上方路线。</p>
+        <p class="observation"><strong>为什么会发生 Reward Hacking？</strong>在「金币漏洞」预设中，只要在金币格与邻格之间来回横跳，每两步即可净赚 +1.1 的回报；在折扣因子 γ = 0.95 下，无限刷分的折扣回报上限约为 11.28，高于直接走向终点的 +10。智能体并不是“变笨了”，而是忠实地优化了被写错的奖励函数。</p>
+      </div>
+    </section>
+
+    <section class="rl-next" aria-labelledby="next-stage-title">
+      <p class="lab-kicker">NEXT MILESTONE · STAGE 2</p>
+      <h2 id="next-stage-title">实验二预告：群体神经进化训练场（2D 激光雷达赛道）</h2>
+      <p>当环境从 70 个离散格子变成连续物理空间，表格型 Q-Table 不再适用。下一阶段将引入连续传感器（激光雷达测距 + 车速）与小型前馈神经网络，同屏运行数十个智能体，演示无梯度遗传算法如何从随机撞墙演化出稳定过弯策略。</p>
+    </section>
+
+    <section class="sources">
+      <h2>实现与参考</h2>
+      <div>
+        <a href="https://github.com/Michael-EBee/agent-notes/blob/main/assets/ai-game-rl.js" target="_blank" rel="noopener noreferrer">GridWorldRL 核心算法源码 ↗</a>
+        <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" rel="noopener noreferrer">Sutton &amp; Barto《Reinforcement Learning》↗</a>
+      </div>
+      <p>页面中的所有数值、热力图、轨迹与回报曲线均由浏览器本地运行 <code>GridWorldRL</code> 实时计算得出，支持切换固定随机种子复现。</p>
+    </section>
   </main>
+
   <footer class="site-footer wrap"><a class="footer-brand" href="../index.html">✳ EBee的个人网站</a><p>记录尝试，也记录思考。</p><a href="https://github.com/Michael-EBee" target="_blank" rel="noopener noreferrer">Michael-EBee <span aria-hidden="true">↗</span><span class="sr-only">（新窗口打开）</span></a></footer>
 </body>
 </html>
