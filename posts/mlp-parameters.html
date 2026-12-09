@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="第二篇第 15 节课程作业。在浏览器里调整多层感知机的输入与隐藏单元，查看信号流、参数、损失及多输入异或预测。">
-  <meta name="theme-color" content="#244e40">
+  <meta name="description" content="交互式神经网络参数实验。在浏览器里调整多层感知机的输入与隐藏单元，查看信号流、参数更新、交叉熵损失及多输入奇偶预测。">
+  <meta name="theme-color" content="#0a0e13">
   <title>MLP 如何学会奇偶判断？ · EBee的个人网站</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../assets/styles.css">
-  <link rel="stylesheet" href="../assets/mlp-lab.css?v=5">
-  <script defer src="../assets/main.js"></script>
+  <link rel="stylesheet" href="../assets/styles.css?v=2">
+  <link rel="stylesheet" href="../assets/mlp-lab.css?v=6">
+  <script defer src="../assets/main.js?v=2"></script>
   <script defer src="../assets/mlp-model.js?v=4"></script>
   <script defer src="../assets/mlp-lab.js?v=5"></script>
 </head>
@@ -23,10 +23,10 @@
   <main id="main" class="wrap lab">
     <a class="back-link" href="../notes.html">← 返回所有手记</a>
     <header class="article-header">
-      <div class="note-meta"><span class="tag">课程作业</span><time datetime="2026-11-24">2026 年 11 月 24 日</time></div>
+      <div class="note-meta"><span class="tag">交互实验</span><time datetime="2026-11-24">2026 年 11 月 24 日</time></div>
       <h1>MLP 如何学会奇偶判断？</h1>
       <p>给网络四路开关信号。亮起奇数路时，目标输出为 1，亮起偶数路时为 0。只改动一路输入，看看变化怎样穿过隐藏层，抵达输出端。</p>
-      <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>第二篇 · 第 15 节</span></div>
+      <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>神经网络参数实验</span></div>
     </header>
     <noscript><p>启用 JavaScript 即可操作实验，也可以下载页末的 Python 实现，在本地运行四路信号实验。</p></noscript>
     <section class="bench" aria-label="MLP 训练实验" id="bench" hidden>
