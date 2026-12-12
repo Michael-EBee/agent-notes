@@ -2,7 +2,17 @@
    AI 游戏 · 策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking）
    ========================================================================== */
 
-.lab { padding-block: 38px 72px; }
+.lab {
+  --text: var(--ink);
+  --text-soft: #48574a;
+  --border: var(--line);
+  --surface: #fafbf4;
+  --teal: var(--green);
+  --violet: #625283;
+  --amber: #93512f;
+  --radius: 6px;
+  padding-block: 38px 72px;
+}
 .lab > .article-header { margin-bottom: 28px; }
 .lab [hidden] { display: none !important; }
 .lab :is(input, select, button):focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
@@ -12,14 +22,27 @@
 
 /* ---------- 主控制台（两栏） ---------- */
 .rl-bench {
+  color-scheme: dark;
+  --surface: rgba(255, 255, 255, .05);
+  --surface-2: rgba(255, 255, 255, .09);
+  --border: rgba(148, 163, 184, .22);
+  --border-strong: rgba(148, 163, 184, .4);
+  --text: #e8eef4;
+  --text-soft: #c2ccd6;
+  --muted: #a8b5c7;
+  --teal: #5eead4;
+  --violet: #b9a5fa;
+  --amber: #fbbf77;
+  --sky: #7dd3fc;
+  color: var(--text);
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
   gap: 1px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--border);
+  border: 4px solid #142331;
+  border-radius: 10px;
+  background: #263444;
   overflow: hidden;
-  box-shadow: 0 32px 80px -28px rgba(0, 0, 0, .82);
+  box-shadow: 0 9px 20px #162a2517;
 }
 .rl-board, .rl-trainer {
   min-width: 0;
@@ -131,8 +154,9 @@
 }
 .rl-cell {
   position: relative;
-  border-right: 1px solid rgba(148, 163, 184, .1);
-  border-bottom: 1px solid rgba(148, 163, 184, .1);
+  padding: 0;
+  border: solid var(--border);
+  border-width: 0 1px 1px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -413,7 +437,7 @@
   background: var(--surface);
 }
 .rl-panel h2 { font-size: 20px; margin-bottom: 6px; }
-.panel-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 18px; }
+.panel-sub { font-size: 14px; line-height: 1.75; color: var(--muted); margin-bottom: 18px; }
 
 /* 罗盘四向 Q 值 */
 .compass {
@@ -427,15 +451,15 @@
 .compass-slot {
   padding: 10px 8px;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: rgba(6, 10, 15, .55);
+  border-radius: 4px;
+  background: #f2f4e9;
   text-align: center;
 }
 .compass-slot.is-best {
-  border-color: rgba(94, 234, 212, .65);
-  background: rgba(94, 234, 212, .11);
+  border-color: #7b9a78;
+  background: #e3edd8;
 }
-.compass-slot span { display: block; font-size: 11px; color: var(--muted); }
+.compass-slot span { display: block; font-size: 13px; color: var(--muted); }
 .compass-slot strong { display: block; font: 600 15px/1.4 var(--mono); color: var(--text); margin-top: 2px; }
 .compass-up { grid-column: 2; grid-row: 1; }
 .compass-left { grid-column: 1; grid-row: 2; }
@@ -446,7 +470,7 @@
   flex-direction: column;
   justify-content: center;
   border-style: dashed;
-  border-color: rgba(251, 191, 119, .4);
+  border-color: #c99b73;
 }
 .compass-center strong { color: var(--amber); font-size: 14px; }
 .compass-right { grid-column: 3; grid-row: 2; }
@@ -464,11 +488,11 @@
   gap: 14px;
   padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: rgba(6, 10, 15, .45);
+  border-radius: 4px;
+  background: var(--paper);
 }
 .exp-card strong { display: block; font-size: 14.5px; color: var(--text); margin-bottom: 3px; }
-.exp-card p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.65; }
+.exp-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.65; }
 .exp-actions {
   display: flex;
   flex-wrap: wrap;
@@ -476,18 +500,18 @@
   flex-shrink: 0;
 }
 .exp-btn {
-  padding: 7px 12px;
-  border-radius: 9px;
-  border: 1px solid rgba(94, 234, 212, .35);
-  background: rgba(94, 234, 212, .08);
+  padding: 9px 12px;
+  border-radius: 4px;
+  border: 1px solid #b1c5ad;
+  background: #e8efdb;
   color: var(--teal);
-  font: 500 12.5px/1.3 var(--sans);
+  font: 500 14px/1.4 var(--sans);
   white-space: nowrap;
 }
-.exp-btn:hover { background: rgba(94, 234, 212, .18); }
+.exp-btn:hover { background: #dbe9ce; }
 .exp-btn.alt {
-  border-color: rgba(167, 139, 250, .4);
-  background: rgba(167, 139, 250, .1);
+  border-color: #cfc6df;
+  background: #f2eef7;
   color: var(--violet);
 }
 .exp-btn.alt:hover { background: rgba(167, 139, 250, .2); }
@@ -496,7 +520,7 @@
   padding: 12px 15px;
   border-left: 3px solid var(--teal);
   border-radius: 0 12px 12px 0;
-  background: rgba(94, 234, 212, .06);
+  background: #edf0e3;
   font-size: 13.5px;
   color: var(--text-soft);
   line-height: 1.75;
@@ -516,17 +540,15 @@
 .explanation strong { color: var(--text); }
 .explanation .observation {
   padding: 14px 18px;
-  background: rgba(251, 191, 119, .08);
-  border: 1px solid rgba(251, 191, 119, .24);
-  border-left: 3px solid var(--amber);
-  border-radius: 0 12px 12px 0;
+  background: #eef0e4;
+  border-left: 3px solid var(--orange);
 }
 .rl-next {
   margin-top: 36px;
   padding: 24px 26px;
-  border: 1px solid rgba(167, 139, 250, .28);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(167, 139, 250, .09), rgba(94, 234, 212, .04));
+  background: #eef0e4;
 }
 .rl-next h2 { font-size: 20px; margin-bottom: 8px; }
 .rl-next p { margin: 0; font-size: 14.5px; color: var(--text-soft); line-height: 1.85; }
@@ -539,6 +561,9 @@
 @media (max-width: 920px) {
   .rl-bench { grid-template-columns: minmax(0, 1fr); }
   .rl-inspect-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 921px) and (max-width: 1160px) {
+  .exp-card { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
   .lab { padding-block: 22px 48px; }

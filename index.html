@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Michael-EBee 的 Agent 实践手记，记录 AI Agent 使用经历、协作方式、问题复盘与可交互的 AI 实验。">
-  <meta name="theme-color" content="#0a0e13">
+  <meta name="theme-color" content="#244e40">
   <title>首页 · EBee的个人网站</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/styles.css?v=2">
-  <script src="assets/main.js?v=2" defer></script>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=3">
+  <link rel="stylesheet" href="assets/styles.css?v=3">
+  <script src="assets/main.js?v=3" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -22,66 +22,90 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="status-dot"></span>A PERSONAL FIELD JOURNAL</p>
         <h1 id="hero-heading">和 Agent 一起，<br>把想法<span class="underline">做出来。</span></h1>
-        <p class="hero-description">我是 EBee，主要用 Codex 探索想法。<br>记录研究、知识整理、代码工程与游戏 Mod 的实践。</p>
+        <p class="hero-description">我是 EBee，主要用 Codex 探索想法。<br>这里记录我的研究、编程和 AI 实验。</p>
         <div class="hero-actions"><a class="button" href="notes.html">翻开手记 <span aria-hidden="true">↗</span></a><a class="text-link" href="about.html">认识一下我 <span aria-hidden="true">→</span></a></div>
-        <p class="hero-footnote"><span aria-hidden="true">↳</span>音乐研究 / 知识管理 / 工程与游戏 Mod / AI 交互实验</p>
       </div>
       <div class="hero-art">
-        <div class="console" role="img" aria-label="实践循环：从一个想法出发，与 Agent 协作，亲手验证，再记录下来。">
-          <canvas class="console-canvas" aria-hidden="true"></canvas>
-          <div class="sheet-top"><span class="console-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>FIELD NOTE / 001</span><span class="sheet-cross" aria-hidden="true">＋</span></div>
-          <div class="sheet-caption">一个想法的实践路线</div>
-          <div class="loop">
-            <div class="flow-note idea"><span class="tiny-label">01 / THE IDEA</span><strong>先有一个想法<span class="note-dot">.</span></strong><span class="note-small">如果让 Agent 来帮忙呢？</span></div>
-            <div class="agent-orbit"><span class="orbit-spark" aria-hidden="true">✳</span><strong>Agent</strong><span>一起动手试试</span></div>
-            <div class="flow-note verify"><span class="tiny-label">02 / REALITY CHECK</span><strong><span class="check-icon" aria-hidden="true">✓</span>亲手验证</strong><span class="note-small">结果，真的有用吗？</span></div>
+        <div class="field-sheet" role="img" aria-label="一个想法的实践路线。先有想法，和 Agent 一起动手，再亲手验证结果，继续改进。">
+          <div class="sheet-top"><span>一个想法的实践路线</span><span class="sheet-cross">＋</span></div>
+          <svg class="flow-lines" viewBox="0 0 500 370" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto">
+                <path d="M1 1 7 4 1 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </marker>
+            </defs>
+            <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="5 6" marker-end="url(#arrow)">
+              <path d="M232 106 Q304 59 347 98"/>
+              <path d="M368 286 Q333 324 272 297"/>
+              <path d="M69 269 Q26 242 65 198"/>
+            </g>
+          </svg>
+          <div class="flow-note idea">
+            <span class="tiny-label">THE IDEA</span>
+            <strong>先有一个想法<span class="orange-dot">.</span></strong>
+            <span class="note-small">让 Agent 帮忙呢？</span>
           </div>
-          <div class="sheet-bottom"><span>TRY → CHECK → LEARN → REPEAT</span><span class="pencil-mark">持续探索中 ↗</span></div>
+          <div class="agent-orbit"><span class="orbit-spark">✳</span><strong>Agent</strong><span>一起动手试试</span></div>
+          <div class="flow-note verify">
+            <span class="tiny-label">REALITY CHECK</span>
+            <strong><span class="check-icon">✓</span> 亲手验证</strong>
+            <span class="note-small">结果，真的有用吗？</span>
+          </div>
+          <div class="sheet-bottom"><span>TRY → CHECK → LEARN</span><span class="pencil-mark">持续探索中 ↗</span></div>
         </div>
-        <div class="art-caption"><span aria-hidden="true">✷</span> 保持好奇，让每次尝试留下点什么。</div>
       </div>
     </section>
 
     <section class="latest-section wrap" aria-labelledby="latest-heading">
-      <div class="section-heading"><div><p class="eyebrow">THE LATEST · INTERACTIVE AI LABS</p><h2 id="latest-heading">最近的记录<span class="orange-dot">.</span></h2></div><a class="text-link" href="notes.html">所有手记 <span aria-hidden="true">↗</span></a></div>
+      <div class="section-heading">
+        <div><p class="eyebrow">THE LATEST</p><h2 id="latest-heading">最近的记录<span class="orange-dot">.</span></h2></div>
+        <a class="text-link" href="notes.html">所有手记 <span aria-hidden="true">↗</span></a>
+      </div>
       <div class="latest-layout">
-        <a class="featured-note is-lab" href="posts/ai-game.html" style="--accent: var(--violet)">
-          <span class="note-index">008</span>
-          <div>
-            <div class="note-meta"><span class="tag">交互实验</span><span class="tag">实验一上线</span><time datetime="2026-12-09">2026.12.09</time></div>
-            <h3>AI 游戏：智能体如何在博弈中学会策略？<span class="article-arrow" aria-hidden="true">↗</span></h3>
-            <p>在浏览器中实时运行 Q-Learning 与 SARSA，观察迷宫价值热力图扩散、悬崖行走路径分化与 Reward Hacking 现象。</p>
-            <div class="lab-visual" aria-hidden="true">
-              <svg viewBox="0 0 400 200">
-                <defs>
-                  <pattern id="cell" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(148,163,184,.14)"/></pattern>
-                  <linearGradient id="route" x1="0" x2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".6" stop-color="#a78bfa"/><stop offset="1" stop-color="#fbbf77"/></linearGradient>
-                </defs>
-                <rect width="400" height="200" fill="url(#cell)"/>
-                <g fill="#5eead4">
-                  <rect x="0" y="160" width="40" height="40" opacity=".06"/><rect x="40" y="160" width="40" height="40" opacity=".09"/><rect x="80" y="160" width="40" height="40" opacity=".12"/><rect x="80" y="120" width="40" height="40" opacity=".15"/><rect x="80" y="80" width="40" height="40" opacity=".18"/><rect x="120" y="80" width="40" height="40" opacity=".21"/><rect x="160" y="80" width="40" height="40" opacity=".24"/><rect x="200" y="80" width="40" height="40" opacity=".27"/><rect x="200" y="40" width="40" height="40" opacity=".3"/><rect x="240" y="40" width="40" height="40" opacity=".33"/><rect x="280" y="40" width="40" height="40" opacity=".36"/><rect x="320" y="40" width="40" height="40" opacity=".4"/><rect x="360" y="40" width="40" height="40" opacity=".44"/>
-                </g>
-                <g fill="rgba(148,163,184,.22)">
-                  <rect x="44" y="44" width="32" height="72" rx="6"/><rect x="124" y="124" width="32" height="72" rx="6"/><rect x="164" y="4" width="32" height="32" rx="6"/><rect x="244" y="84" width="32" height="72" rx="6"/><rect x="284" y="124" width="72" height="32" rx="6"/>
-                </g>
-                <polyline points="20,180 100,180 100,100 220,100 220,60 380,60 380,20" fill="none" stroke="url(#route)" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/>
-                <text x="380" y="27" text-anchor="middle" font-size="20" fill="#fbbf77">★</text>
-                <circle r="7" fill="#e8eef4" stroke="#5eead4" stroke-width="3"><animateMotion dur="6s" repeatCount="indefinite" path="M20 180H100V100H220V60H380V20"/></circle>
-                <text x="8" y="16" font-family="Consolas, monospace" font-size="10" fill="#8f9cab">Q-VALUE MAP · 示意</text>
-              </svg>
-            </div>
-            <span class="read-link">打开实验 <span aria-hidden="true">→</span></span>
-          </div>
+        <a class="featured-note" href="posts/ai-game.html">
+          <div class="note-meta"><span class="tag">交互实验</span><time datetime="2026-12-09">2026.12.09</time></div>
+          <h3>智能体如何<wbr>学会走迷宫？</h3>
+          <p>在同一座迷宫中比较 Q-Learning 和 SARSA，看奖励怎样改变路线。</p>
+          <span class="read-link">打开实验 <span aria-hidden="true">↗</span></span>
+          <svg class="lab-visual maze-sketch" viewBox="0 0 160 140" aria-hidden="true">
+            <defs>
+              <pattern id="cell" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M20 0H0V20" fill="none" stroke="#a3b39a" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="160" height="140" fill="url(#cell)"/>
+            <path fill="#9eaf8b" d="M21 21h38v18H21zM101 21h18v58h-18zM61 61h18v38H61zM1 61h38v18H1zM101 101h38v18h-38zM41 121h38v18H41z"/>
+            <path fill="none" stroke="#2a614b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 5" d="M10 130V90H50V50H90V90H130V30"/>
+            <circle cx="10" cy="130" r="5.5" fill="#fbfbf5" stroke="#2a614b" stroke-width="3"/>
+            <path d="m130 18 3 8 9 1-7 6 2 9-7-5-8 5 3-9-7-6 9-1z" fill="#c86437"/>
+          </svg>
         </a>
-        <a class="featured-note" href="posts/mlp-parameters.html"><span class="note-index">007</span><div><div class="note-meta"><span class="tag">交互实验</span><time datetime="2026-11-24">2026.11.24</time></div><h3>MLP 如何学会奇偶判断？<span class="article-arrow" aria-hidden="true">↗</span></h3><p>改变输入和隐藏单元的数量，循环播放信号，看网络怎样学会判断输入中有奇数个还是偶数个 1。</p><span class="read-link">打开实验 <span aria-hidden="true">→</span></span></div></a>
-        <aside class="margin-note"><span class="tiny-label">A NOTE TO SELF</span><span class="quote-mark" aria-hidden="true">“</span><p>一次小小的尝试，<br>也值得认真记下来。</p><div class="margin-note-bottom"><span class="hand-line"></span>慢慢来，持续写。</div></aside>
+        <a class="featured-note" href="posts/mlp-parameters.html">
+          <div class="note-meta"><span class="tag">交互实验</span><time datetime="2026-11-24">2026.11.24</time></div>
+          <h3>MLP 如何<wbr>判断奇偶？</h3>
+          <p>切换一路输入，观察信号穿过隐藏层，再看训练如何改变预测。</p>
+          <span class="read-link">打开实验 <span aria-hidden="true">↗</span></span>
+          <svg class="lab-visual mlp-sketch" viewBox="0 0 160 140" aria-hidden="true">
+            <g stroke-width="1.3" fill="none">
+              <path stroke="#6d8e76" d="M22 34 81 15 139 70 81 88 22 106 81 52 139 70 81 125 22 70 81 15M22 34 81 88M22 106 81 125"/>
+              <path stroke="#cc7845" stroke-dasharray="3 3" d="M22 34 81 52 22 70 81 88M22 34 81 125M22 106 81 15"/>
+            </g>
+            <g stroke="#35624e" stroke-width="2.3" fill="#f9faf2">
+              <circle cx="22" cy="34" r="7"/><circle cx="22" cy="70" r="7"/><circle cx="22" cy="106" r="7"/>
+              <g fill="#acc09c">
+                <circle cx="81" cy="15" r="7"/><circle cx="81" cy="52" r="7"/><circle cx="81" cy="88" r="7"/><circle cx="81" cy="125" r="7"/>
+              </g>
+            </g>
+            <circle cx="139" cy="70" r="10" fill="#c86437" stroke="#f7f7ef" stroke-width="3"/>
+          </svg>
+        </a>
       </div>
     </section>
 
     <section class="topics-section wrap" aria-labelledby="topics-heading">
       <div class="section-heading"><div><p class="eyebrow">PROJECT FIELD NOTES</p><h2 id="topics-heading">五个方向，继续实践。</h2></div><span class="section-hint">从具体项目，了解我的探索</span></div>
       <div class="topic-list">
-        <a class="topic-row" href="posts/spotify-design.html"><span class="topic-number">01</span><h3>Spotify 相关工作设计</h3><p>榜单分析、AI 选曲与歌单运营的完整项目案例。</p><span class="draft-label">设计</span></a>
+        <a class="topic-row" href="posts/spotify-design.html"><span class="topic-number">01</span><h3>Spotify 相关工作设计</h3><p>榜单分析、AI 选曲与歌单运营。</p><span class="draft-label">设计</span></a>
         <a class="topic-row" href="posts/song-research.html"><span class="topic-number">02</span><h3>中日历史原创歌曲对比分析</h3><p>版本关系、来源核查与统计口径。</p><span class="draft-label">研究</span></a>
         <a class="topic-row" href="posts/knowledge-base.html"><span class="topic-number">03</span><h3>搭建个人知识库</h3><p>分层读取、PARA 与检索验收。</p><span class="draft-label">知识</span></a>
         <a class="topic-row" href="posts/engineering-workflow.html"><span class="topic-number">04</span><h3>自动化代码工程工作流</h3><p>自动推进、独立检查与流程简化。</p><span class="draft-label">工程</span></a>
