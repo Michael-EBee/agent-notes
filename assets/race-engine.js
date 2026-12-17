@@ -1,8 +1,21 @@
 // Fixed 60 Hz simulation. Track coordinates are independent of CSS pixels.
 const Race = (() => {
   const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
-  const course = Array.from({ length: 801 }, (_, x) =>
-    200 - 108 * Math.sin((x - 40) * Math.PI / 360) ** 3);
+  // Each control point gives x, centre y and vertical half-width.
+  const bends = [
+    [0, 205, 58], [48, 205, 58], [165, 115, 52], [290, 265, 48],
+    [394, 140, 35], [492, 255, 35], [635, 80, 34], [754, 235, 50], [800, 235, 50]
+  ];
+  const course = [], width = [];
+  for (let i = 1; i < bends.length; i++) {
+    const [start, y, w] = bends[i - 1];
+    const [end, nextY, nextW] = bends[i];
+    for (let x = start; x <= end; x++) {
+      const t = (1 - Math.cos(Math.PI * (x - start) / (end - start))) / 2;
+      course[x] = y + (nextY - y) * t;
+      width[x] = w + (nextW - w) * t;
+    }
+  }
   const angles = [-1.1, -.52, 0, .52, 1.1];
   const fitness = car => !car.crashed && car.x >= 760 ? 1 + (800 - car.time) / 800 : Math.min(.99999, (car.x - 40) / 720);
 
@@ -13,7 +26,7 @@ const Race = (() => {
       let d = 0;
       for (; d < 180; d += 3) {
         const x = Math.round(car.x + d * dx);
-        if (x < 0 || x > 800 || Math.abs(car.y + d * dy - track[x]) >= 54) break;
+        if (x < 0 || x > 800 || Math.abs(car.y + d * dy - track[x]) >= width[x]) break;
       }
       return [car.x + d * dx, car.y + d * dy, d / 180];
     });
@@ -32,7 +45,7 @@ const Race = (() => {
   }
 
   function spawn(genes, track) {
-    const car = { genes, x: 40, y: track[40], angle: 0, speed: 1, time: 0, active: true };
+    const car = { genes, trail: [[40, track[40]]], x: 40, y: track[40], angle: 0, speed: 1, time: 0, active: true };
     sense(car, track);
     return car;
   }
@@ -44,7 +57,8 @@ const Race = (() => {
     car.speed += (2 + commands[1] - car.speed) * .06;
     car.x += car.speed * Math.cos(car.angle);
     car.y += car.speed * Math.sin(car.angle);
-    car.crashed = Math.abs(car.y - track[Math.round(car.x)]) > 48;
+    if (car.time % 3 === 0) car.trail.push([car.x, car.y]);
+    car.crashed = Math.abs(car.y - track[Math.round(car.x)]) > width[Math.round(car.x)] - 6;
     car.active = !car.crashed && car.x < 760 && car.time < 800;
     sense(car, track);
   }
@@ -55,6 +69,7 @@ const Race = (() => {
       this.random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
       this.track = track;
       this.history = [];
+      this.record = null;
       this.cars = Array.from({ length: size }, () =>
         spawn(Array.from({ length: 56 }, () => this.random() * 2 - 1), track));
     }
@@ -63,6 +78,7 @@ const Race = (() => {
       for (const car of this.cars) drive(car, this.track);
       if (this.cars.some(car => car.active)) return;
       const ranked = this.cars.sort((a, b) => fitness(b) - fitness(a));
+      if (!this.record || fitness(ranked[0]) > fitness(this.record)) this.record = ranked[0];
       this.history.push([fitness(ranked[0]), ranked.reduce((s, c) => s + fitness(c), 0) / ranked.length]);
       const count = Math.max(2, Math.round(retain * ranked.length));
       const parent = () => ranked[Math.floor(this.random() * count)].genes;
@@ -77,6 +93,6 @@ const Race = (() => {
       });
     }
   }
-  return { Training, course, drive, spawn, fitness, clamp };
+  return { Training, course, width, drive, spawn, fitness, clamp };
 })();
 if (typeof module !== 'undefined') module.exports = Race;

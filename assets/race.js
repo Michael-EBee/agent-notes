@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  const { Training, course, spawn, drive, fitness, clamp } = Race;
+  const { Training, course, width, spawn, drive, fitness, clamp } = Race;
   const mint = '#70efd1', blue = '#8dbafa', gold = '#ffbe72', violet = '#bc9afa';
   const board = $('track');
   const keys = new Set();
@@ -36,15 +36,15 @@
     ctx.fillStyle = '#294251';
     for (let x = 0; x < 800; x += 20)
       for (let y = 0; y < 400; y += 20) ctx.fillRect(x, y, 1.6, 1.6);
-    const path = offset => sim.track.map((y, x) => [x, y + offset]);
+    const path = offset => sim.track.map((y, x) => [x, y + offset * width[x]]);
     ctx.beginPath();
-    for (const [x,y] of [...path(-54), ...path(54).reverse()]) ctx.lineTo(x,y);
+    for (const [x,y] of [...path(-1), ...path(1).reverse()]) ctx.lineTo(x,y);
     ctx.fillStyle = '#24384b';
     ctx.fill();
     for (const side of [-1, 1]) {
-      line(ctx, path(side * 54), '#65999f', 5);
+      line(ctx, path(side), '#65999f', 5);
       ctx.setLineDash([12, 16]);
-      line(ctx, path(side * 54), '#bce1df', 4);
+      line(ctx, path(side), '#bce1df', 4);
       ctx.setLineDash([]);
     }
     ctx.setLineDash([16, 12]);
@@ -55,6 +55,13 @@
       ctx.fillRect(755 + i % 2 * 6, sim.track[760] - 48 + i * 8, 6, 8);
     }
     ctx.font = 'bold 14px monospace';
+    if (sim.track === course) {
+      ctx.fillStyle = '#a4bbcb';
+      ctx.fillText('01 / S', 142, 40);
+      ctx.fillText('02 / Z', 374, 80);
+      ctx.fillText('03 / V', 610, 23);
+      ctx.fillStyle = '#e0edf7';
+    }
     ctx.fillText('START', 16, sim.track[40] - 68);
     ctx.fillText('FINISH', 732, sim.track[760] - 68);
   }
@@ -122,6 +129,13 @@
   function render() {
     const ctx = context('track');
     ctx.drawImage(road, 0, 0, 800, 400);
+    if (sim.record && !duel) {
+      line(ctx, sim.record.trail, '#ffcc80ce', 3);
+      ctx.fillStyle = gold;
+      ctx.beginPath();
+      ctx.arc(sim.record.x, sim.record.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     const live = sim.cars.filter(c => c.active);
     const leader = duel ? duel.ai : best(live);
     if (!duel) for (const c of sim.cars) {
@@ -141,7 +155,8 @@
       vehicle(ctx, duel.player, gold);
       $('race-stats').textContent = '玩家 ' + progress(duel.player) + '　AI ' + progress(leader) + '　' + (duel.player.time / 60).toFixed(2) + ' s';
     } else {
-      $('race-stats').textContent = '第 ' + (sim.history.length + 1) + ' 代　存活 ' + live.length + '/' + sim.cars.length + '　最远 ' + progress(best(sim.cars));
+      $('race-stats').textContent = '第 ' + (sim.history.length + 1) + ' 代　存活 ' + live.length + '/' + sim.cars.length + '　本代 ' + progress(best(sim.cars))
+        + (sim.record ? '　纪录 ' + progress(sim.record) : '');
     }
     telemetry(leader);
   }
@@ -178,6 +193,7 @@
   function changeTrack(track) {
     sim.track = track;
     sim.history = [];
+    sim.record = null;
     sim.cars = sim.cars.map(c => spawn(c.genes, track));
     paintRoad();
   }
@@ -209,7 +225,7 @@
   $('duel').onclick = () => {
     if (duel) return mode(false, '已返回训练，原车队进度保留。');
     mode(false, '橙色是你。按方向键或下方按钮发车，左右转向，上下加减速，松开回正。');
-    const champion = sim.history.length ? sim.cars[0] : best(sim.cars);
+    const champion = sim.record || best(sim.cars);
     duel = { player: spawn(null, sim.track), ai: spawn(champion.genes, sim.track), started: false };
     $('duel').textContent = '退出竞速';
     $('steer').hidden = false;
@@ -263,7 +279,7 @@
         } else {
           sim.tick($('mutation').value / 100, $('elite').value / 100);
           if (target && sim.history.length === target) {
-            mode(false, '已完成 10 代训练。点击「挑战冠军」与上代最佳车竞速。');
+            mode(false, '已完成 10 代训练。点击「挑战冠军」与历史最佳车竞速。');
             break;
           }
         }

@@ -13,8 +13,8 @@
   <script defer src="../assets/ai-game-rl.js?v=1"></script>
   <script defer src="../assets/ai-game-lab.js?v=1"></script>
   <link rel="stylesheet" href="../assets/race.css">
-  <script defer src="../assets/race-engine.js"></script>
-  <script defer src="../assets/race.js"></script>
+  <script defer src="../assets/race-engine.js?v=2"></script>
+  <script defer src="../assets/race.js?v=2"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -222,7 +222,7 @@
     <section id="race" aria-labelledby="race-title">
       <p class="lab-kicker">02 / NEUROEVOLUTION</p>
       <h2 id="race-title">群体神经进化 · 雷达赛车</h2>
-      <p>蓝色车群从左往右跑，绿色领跑车的五束雷达测量路沿距离。先观察一代，再快进 10 代，看看车队能否通过第二个弯。</p>
+      <p>从宽阔的 S 弯进入狭窄的连续折弯，最后冲过 V 形急弯。绿车是当前领跑者，金线标出往代最佳路线。试着每次快进 10 代，看看车队在哪个弯卡得最久。</p>
       <div class="race-panel">
         <div class="race-main">
           <div class="race-row" id="race-stats"></div>
@@ -256,7 +256,7 @@
         </div>
       </div>
       <p>每辆车用五个距离和车速决定转向与油门。未完赛按路程进度打分，完赛得 1 分，再按剩余时间加分。每代保留高分车，其余车由精英交叉、随机变异产生。网络图中绿色表示正值，紫色表示负值，节点越大，激活值的绝对值越大。</p>
-      <p>试试把第一个弯改到下方，再挑战上一代冠军。改道会保留车队参数并重计代数，改车数或重置训练会用种子 2026 重新生成车队。与<a href="mlp-parameters.html">奇偶判断实验</a>不同，这里只凭比赛成绩筛选参数。</p>
+      <p>试试把第一个弯改到下方，再挑战历史冠军。改道会保留车队参数并重计代数，改车数或重置训练会用种子 2026 重新生成车队。与<a href="mlp-parameters.html">奇偶判断实验</a>不同，这里只凭比赛成绩筛选参数。</p>
     </section>
     <section class="sources">
       <h2>实现与参考</h2>

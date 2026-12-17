@@ -7,13 +7,14 @@ test('fixed seed reproduces evolution and the elite can replay its finish', () =
   const a = new Training(48);
   const b = new Training(48);
   for (const sim of [a, b]) {
-    for (let t = 0; t < 8000 && sim.history.length < 10; t++) sim.tick(.15, .12);
-    assert.equal(sim.history.length, 10);
+    for (let t = 0; t < 24000 && sim.history.length < 30; t++) sim.tick(.15, .12);
+    assert.equal(sim.history.length, 30);
   }
   assert.deepEqual(a.history, b.history);
-  assert.ok(a.history[0][0] < 1);
+  assert.ok(a.history[9][0] < 1);
+  assert.ok(a.history[9][0] > a.history[0][0]);
   assert.ok(a.history.at(-1)[0] > 1);
-  const champion = spawn(a.cars[0].genes, course);
+  const champion = spawn(a.record.genes, course);
   while (champion.active) drive(champion, course);
   assert.equal(fitness(champion), a.history.at(-1)[0]);
 });
