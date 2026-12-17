@@ -1,0 +1,38 @@
+#race { margin: 56px auto; scroll-margin-top: 20px; }
+#race > p:not(.lab-kicker) { line-height: 1.85; max-width: 82ch; }
+#race a, .lab .article-header p a { color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
+.race-panel {
+  background: #102130; color: #edf6fa; border-radius: 10px; padding: 18px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 28%; gap: 20px;
+  font: 14px/1.55 system-ui, sans-serif; color-scheme: dark;
+}
+.race-panel canvas { display: block; width: 100%; }
+#track { margin: 12px 0; border-radius: 6px; }
+#track.editing, #steer button { touch-action: none; user-select: none; cursor: crosshair; }
+.race-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#race-stats { justify-content: space-between; font-family: var(--mono); color: #8ff6da; }
+.race-panel :is(button, select) {
+  background: #20394c; color: inherit; border: 1px solid #486074;
+  border-radius: 5px; padding: 7px 10px; font: inherit; cursor: pointer;
+}
+.race-panel button:hover, #run { background: #7debd2; color: #102130; }
+#steer { margin-top: 10px; }
+#steer button { flex: 1; padding: 12px 2px; cursor: pointer; }
+#race-info { color: #ffd195; margin: 10px 0; min-height: 3.1em; }
+.race-settings { border-top: 1px solid #33495c; padding-top: 12px; justify-content: space-between; }
+.race-settings input { display: block; width: 105px; accent-color: #7debd2; }
+.race-data { border-left: 1px solid #33495c; padding-left: 18px; color: #c2d1df; font-size: 13px; }
+.race-data h3 { font: 600 14px/1.5 system-ui, sans-serif; color: white; margin: 18px 0 6px; }
+.race-data h3:first-child { margin-top: 0; }
+.race-data span { color: #70efd1; }
+.race-data b { color: #8dbafa; }
+@media (max-width: 900px) {
+  .race-panel { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .race-data { border: 0; padding: 0; max-width: 360px; margin: auto; width: 100%; }
+  .race-panel :is(button, select) { padding: 8px; }
+}
+@media (max-width: 510px) {
+  .race-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .race-settings input { width: 95%; }
+  .race-settings button { grid-column: 2; grid-row: 1; }
+}

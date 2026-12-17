@@ -12,6 +12,9 @@
   <script defer src="../assets/main.js?v=3"></script>
   <script defer src="../assets/ai-game-rl.js?v=1"></script>
   <script defer src="../assets/ai-game-lab.js?v=1"></script>
+  <link rel="stylesheet" href="../assets/race.css">
+  <script defer src="../assets/race-engine.js"></script>
+  <script defer src="../assets/race.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -24,13 +27,14 @@
   <main id="main" class="wrap lab">
     <a class="back-link" href="../notes.html">← 返回所有手记</a>
     <header class="article-header">
-      <div class="note-meta"><span class="tag">交互实验</span><span class="tag tag-violet">实验一 · 已上线</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
+      <div class="note-meta"><span class="tag">交互实验</span><span class="tag tag-violet">迷宫与赛车</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
       <h1>AI 游戏：智能体如何在博弈中学会策略？</h1>
-      <p>从马尔可夫决策过程（MDP）出发，在浏览器里实时运行 Q-Learning 与 SARSA。点击编辑迷宫、调节超参数、单步追踪贝尔曼更新，并亲眼复现奖励黑客（Reward Hacking）与悬崖行走的路径分化。</p>
+      <p>从马尔可夫决策过程（MDP）出发，在浏览器里实时运行 Q-Learning 与 SARSA。点击编辑迷宫、调节超参数、单步追踪贝尔曼更新，再到雷达赛道训练一支车队，亲自挑战进化出的冠军。</p>
+      <p><a href="#rl-bench">01　迷宫策略</a>　 /　 <a href="#race">02　雷达赛车 ↘</a></p>
       <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>策略学习实验室 · 008</span></div>
     </header>
 
-    <noscript><p>启用 JavaScript 即可在浏览器中直接运行 Q-Learning / SARSA 交互沙盒。</p></noscript>
+    <noscript><p>启用 JavaScript 即可在浏览器中运行迷宫和赛车实验。</p></noscript>
 
     <section class="rl-bench" id="rl-bench" aria-label="Q-Learning 与 SARSA 网格迷宫交互实验" hidden>
       <div class="rl-board">
@@ -215,19 +219,52 @@
       </div>
     </section>
 
-    <section class="rl-next" aria-labelledby="next-stage-title">
-      <p class="lab-kicker">NEXT MILESTONE · STAGE 2</p>
-      <h2 id="next-stage-title">实验二预告：群体神经进化训练场（2D 激光雷达赛道）</h2>
-      <p>当环境从 70 个离散格子变成连续物理空间，表格型 Q-Table 不再适用。下一阶段将引入连续传感器（激光雷达测距 + 车速）与小型前馈神经网络，同屏运行数十个智能体，演示无梯度遗传算法如何从随机撞墙演化出稳定过弯策略。</p>
+    <section id="race" aria-labelledby="race-title">
+      <p class="lab-kicker">02 / NEUROEVOLUTION</p>
+      <h2 id="race-title">群体神经进化 · 雷达赛车</h2>
+      <p>蓝色车群从左往右跑，绿色领跑车的五束雷达测量路沿距离。先观察一代，再快进 10 代，看看车队能否通过第二个弯。</p>
+      <div class="race-panel">
+        <div class="race-main">
+          <div class="race-row" id="race-stats"></div>
+          <canvas id="track" width="1600" height="800" aria-label="雷达赛道，绿色为 AI 领跑车，橙色为玩家"></canvas>
+          <div class="race-row">
+            <button id="run">开始训练</button><button id="skip">快进 10 代</button>
+            <select id="pace" aria-label="训练倍速"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select>
+            <button id="duel">挑战冠军</button><button id="edit-road">手绘赛道</button><button id="restore-road">原赛道</button>
+          </div>
+          <div class="race-row" id="steer" hidden>
+            <button data-key="ArrowLeft">↶ 左转</button><button data-key="ArrowRight">↷ 右转</button>
+            <button data-key="ArrowDown">减速</button><button data-key="ArrowUp">加速</button>
+          </div>
+          <p id="race-info" role="status"></p>
+          <div class="race-row race-settings">
+            <label>车数 <select id="fleet"><option>24</option><option selected>48</option><option>60</option></select></label>
+            <label>变异率 <output id="mutation-val"></output><input id="mutation" type="range" min="0" max="60" value="15"></label>
+            <label>精英 <output id="elite-val"></output><input id="elite" type="range" min="5" max="40" value="12"></label>
+            <button id="restart">重置训练</button>
+          </div>
+        </div>
+        <div class="race-data">
+          <h3>领跑车决策 · 6 → 6 → 2</h3>
+          <canvas id="brain" width="600" height="276" aria-label="雷达及车速输入、隐藏层和转向油门输出"></canvas>
+          <div id="decision"></div>
+          <h3>每代适应度　<span>最高</span> / <b>平均</b></h3>
+          <canvas id="trend" width="600" height="180" aria-label="最近 60 代的适应度曲线，横线为完赛线"></canvas>
+          <div id="score"></div>
+          <h3>领跑车权重分布 · 含偏置</h3>
+          <canvas id="weights" width="600" height="90" aria-label="56 个参数从负到正的直方图"></canvas>
+        </div>
+      </div>
+      <p>每辆车用五个距离和车速决定转向与油门。未完赛按路程进度打分，完赛得 1 分，再按剩余时间加分。每代保留高分车，其余车由精英交叉、随机变异产生。网络图中绿色表示正值，紫色表示负值，节点越大，激活值的绝对值越大。</p>
+      <p>试试把第一个弯改到下方，再挑战上一代冠军。改道会保留车队参数并重计代数，改车数或重置训练会用种子 2026 重新生成车队。与<a href="mlp-parameters.html">奇偶判断实验</a>不同，这里只凭比赛成绩筛选参数。</p>
     </section>
-
     <section class="sources">
       <h2>实现与参考</h2>
       <div>
         <a href="https://github.com/Michael-EBee/agent-notes/blob/main/assets/ai-game-rl.js" target="_blank" rel="noopener noreferrer">GridWorldRL 核心算法源码 ↗</a>
         <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" rel="noopener noreferrer">Sutton &amp; Barto《Reinforcement Learning》↗</a>
       </div>
-      <p>页面中的所有数值、热力图、轨迹与回报曲线均由浏览器本地运行 <code>GridWorldRL</code> 实时计算得出，支持切换固定随机种子复现。</p>
+      <p>迷宫中的所有数值、热力图、轨迹与回报曲线均由浏览器本地运行 <code>GridWorldRL</code> 实时计算得出，支持切换固定随机种子复现。</p>
     </section>
   </main>
 

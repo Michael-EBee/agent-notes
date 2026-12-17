@@ -9,7 +9,7 @@
 - `about.html`：个人介绍。
 - `posts/starting.html`：五个项目的总览与详细文章入口。
 - `posts/spotify-design.html`、`song-research.html`、`knowledge-base.html`、`engineering-workflow.html`、`game-mod.html`：五篇项目手记。
-- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking 交互沙盒已上线；实验二：群体神经进化训练场规划中）。
+- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking 交互沙盒已上线；实验二：群体神经进化雷达赛车，支持手绘赛道和人机竞速）。
 - [MLP 如何学会奇偶判断？](posts/mlp-parameters.html)：交互式神经网络参数实验，可在浏览器中单步训练网络并观察参数更新。
 - `assets/`：手记页面视觉样式、交互实验样式与脚本、网站图标。
 
