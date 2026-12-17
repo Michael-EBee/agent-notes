@@ -153,7 +153,14 @@
     };
 
     let rng = createRng(config.seed);
-    let qTable = new Float64Array(NUM_STATES * 4);
+    const qTable = new Float64Array(NUM_STATES * 4);
+    // Only allocate entries for states actually reached after collecting coins.
+    const coinValues = new Map();
+    function state(r, c, mask) {
+      const index = stateIndex(r, c);
+      if (config.repeatableCoin || !mask.size) return index;
+      return index + ':' + [...mask].sort().join(',');
+    }
     let history = [];
     let episodeCount = 0;
     let lastStep = null;
@@ -182,18 +189,19 @@
     }
 
     function qAt(s, a) {
-      return qTable[s * 4 + a];
+      return typeof s === 'number' ? qTable[s * 4 + a] : coinValues.get(s + '/' + a) ?? 0;
     }
 
     function setQ(s, a, value) {
-      qTable[s * 4 + a] = value;
+      if (typeof s === 'number') qTable[s * 4 + a] = value;
+      else coinValues.set(s + '/' + a, value);
     }
 
     function bestActionsForState(s) {
       let maxQ = -Infinity;
       const best = [];
       for (let a = 0; a < 4; a++) {
-        const val = qTable[s * 4 + a];
+        const val = qAt(s, a);
         if (val > maxQ + 1e-12) {
           maxQ = val;
           best.length = 0;
@@ -253,6 +261,7 @@
       }
       rng = createRng(config.seed);
       qTable.fill(0);
+      coinValues.clear();
       history = [];
       episodeCount = 0;
       lastStep = null;
@@ -281,35 +290,56 @@
     }
 
     function updateConfig(partial) {
+      const changed = partial.repeatableCoin !== undefined && partial.repeatableCoin !== config.repeatableCoin;
       Object.assign(config, partial);
+      if (changed) reset();
+    }
+
+    function hasSafeRoute(map) {
+      const start = findStart(map);
+      const queue = [{ ...start, distance: 0 }];
+      const seen = new Set([stateIndex(start.r, start.c)]);
+      for (const { r, c, distance } of queue) {
+        if (map[r][c] === TILE.GOAL) return true;
+        if (distance >= config.maxSteps) continue;
+        for (const { dr, dc } of ACTIONS) {
+          const nr = r + dr, nc = c + dc;
+          const tile = map[nr]?.[nc];
+          const key = stateIndex(nr, nc);
+          if (tile === undefined || tile === TILE.WALL || tile === TILE.TRAP || seen.has(key)) continue;
+          seen.add(key);
+          queue.push({ r: nr, c: nc, distance: distance + 1 });
+        }
+      }
+      return false;
     }
 
     function setTile(r, c, tile) {
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
-      if (tile === TILE.START) {
-        for (let rr = 0; rr < ROWS; rr++) {
-          for (let cc = 0; cc < COLS; cc++) {
-            if (grid[rr][cc] === TILE.START) grid[rr][cc] = TILE.EMPTY;
-          }
-        }
-      } else if (tile === TILE.GOAL) {
-        for (let rr = 0; rr < ROWS; rr++) {
-          for (let cc = 0; cc < COLS; cc++) {
-            if (grid[rr][cc] === TILE.GOAL) grid[rr][cc] = TILE.EMPTY;
-          }
+      const prev = grid[r]?.[c];
+      if (prev === undefined || !Object.values(TILE).includes(tile)) return '无效的格子。';
+      if (prev === tile) return '';
+      if (prev === TILE.START || prev === TILE.GOAL) return '请用「设起点」或「设终点」先把端点移到空地。';
+      const next = cloneGrid(grid);
+      if (tile === TILE.START || tile === TILE.GOAL) {
+        for (const row of next) {
+          const col = row.indexOf(tile);
+          if (col >= 0) row[col] = TILE.EMPTY;
         }
       }
-      grid[r][c] = tile;
-      resetEpisodeState();
+      next[r][c] = tile;
+      if (!hasSafeRoute(next)) return '已撤销这步编辑，请保留一条限步内可避开陷阱的通路。';
+      grid = next;
+      reset();
+      return '';
     }
 
     function stepOnce() {
       const eps = effectiveEpsilon();
-      const s0 = stateIndex(ep.r, ep.c);
+      const s0 = state(ep.r, ep.c, ep.collectedMask);
       const action = ep.pendingAction !== null ? ep.pendingAction : chooseAction(s0, eps);
 
       const { nr, nc, reward, done, outcome, coinPicked } = transition(ep.r, ep.c, action, ep.collectedMask);
-      const s1 = stateIndex(nr, nc);
+      const s1 = state(nr, nc, ep.collectedMask);
       const stepNum = ep.step + 1;
       const reachedMax = !done && stepNum >= config.maxSteps;
       const terminal = done || reachedMax;
@@ -402,56 +432,38 @@
       return last;
     }
 
-    function greedyPath(maxLen = 40) {
+    function greedyPath(maxLen = config.maxSteps) {
       const start = findStart(grid);
       let r = start.r;
       let c = start.c;
       const cells = [{ r, c }];
-      const visited = new Set([`${r},${c}`]);
+      const mask = new Set();
+      const visited = new Set([state(r, c, mask)]);
       let outcome = 'max';
 
       for (let step = 0; step < maxLen; step++) {
-        const s = stateIndex(r, c);
-        const { maxQ, best } = bestActionsForState(s);
-        // If all Q are 0, deterministic first action isn't meaningful, pick best[0]
-        const action = best[0];
-        const act = ACTIONS[action];
-        let nr = r + act.dr;
-        let nc = c + act.dc;
-        if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || grid[nr][nc] === TILE.WALL) {
-          nr = r;
-          nc = c;
-        }
-        r = nr;
-        c = nc;
+        const { best } = bestActionsForState(state(r, c, mask));
+        const move = transition(r, c, best[0], mask);
+        r = move.nr;
+        c = move.nc;
         cells.push({ r, c });
-
-        const tile = grid[r][c];
-        if (tile === TILE.GOAL) {
-          outcome = 'goal';
+        if (move.done) {
+          outcome = move.outcome;
           break;
         }
-        if (tile === TILE.TRAP) {
-          outcome = 'trap';
-          break;
-        }
-        const key = `${r},${c}`;
+        const key = state(r, c, mask);
         if (visited.has(key)) {
           outcome = 'loop';
           break;
         }
         visited.add(key);
-        if (Math.abs(maxQ) < 1e-12 && step > 12) {
-          outcome = 'unlearned';
-          break;
-        }
       }
 
       return { cells, outcome, steps: cells.length - 1 };
     }
 
     function cellStats(r, c) {
-      const s = stateIndex(r, c);
+      const s = state(r, c, ep.collectedMask);
       const q = [qAt(s, 0), qAt(s, 1), qAt(s, 2), qAt(s, 3)];
       let maxQ = -Infinity;
       let minQ = Infinity;

@@ -3,6 +3,8 @@
   const { Training, course, width, spawn, drive, fitness, clamp } = Race;
   const mint = '#70efd1', blue = '#8dbafa', gold = '#ffbe72', violet = '#bc9afa';
   const board = $('track');
+  const colors = ['#ff8889', '#ffb171', '#f4e681', '#80baff', mint];
+  let replay = null, afterTraining = null;
   const keys = new Set();
   let sim = new Training(48), running = false, target = 0, duel, editing = false;
   let visible = false, last = 0, ticks = 0;
@@ -127,8 +129,18 @@
   }
 
   function render() {
+    const ready = sim.history.length >= 30;
+    if ($('exam').dataset.ready !== String(ready)) {
+      $('exam').dataset.ready = String(ready);
+      $('exam').textContent = ready ? '陌生赛道考试' : '陌生赛道考试 · 先练至 30 代';
+      $('champions').textContent = ready ? '历代冠军同场竞速' : '冠军同场竞速 · 先练至 30 代';
+    }
     const ctx = context('track');
     ctx.drawImage(road, 0, 0, 800, 400);
+    if (replay) {
+      renderReplay(ctx);
+      return;
+    }
     if (sim.record && !duel) {
       line(ctx, sim.record.trail, '#ffcc80ce', 3);
       ctx.fillStyle = gold;
@@ -162,10 +174,14 @@
   }
 
   function mode(run, message, draw = false) {
+    $('exam-report').hidden = true;
     running = run;
     ticks = 0;
     target = 0;
     duel = null;
+    replay = null;
+    afterTraining = null;
+    $('podium').hidden = true;
     editing = draw;
     keys.clear();
     $('steer').hidden = true;
@@ -194,6 +210,7 @@
     sim.track = track;
     sim.history = [];
     sim.record = null;
+    sim.champions = [];
     sim.cars = sim.cars.map(c => spawn(c.genes, track));
     paintRoad();
   }
@@ -264,22 +281,95 @@
     }
   }
 
+  function prepare(generation, action) {
+    board.scrollIntoView({ block: 'nearest' });
+    if (sim.history.length >= generation) return action();
+    mode(true, `正在按当前参数训练至第 ${generation} 代，可随时暂停。`);
+    target = generation;
+    afterTraining = action;
+  }
+
+  function result(car) {
+    if (car.active) return progress(car);
+    if (car.crashed) return '撞墙 ' + progress(car);
+    return car.x < 760 ? '超时' : (car.time / 60).toFixed(2) + ' 秒';
+  }
+
+  $('champions').onclick = () => prepare(30, () => {
+    mode(false, '五代冠军同时发车。彩线显示各自轨迹，撞墙后停在原地。点击同场竞速可重播。');
+    replay = sim.champions.map(genes => spawn(genes, sim.track));
+    $('podium').hidden = false;
+    $('podium').replaceChildren(...colors.map(color => {
+      const label = document.createElement('span');
+      label.style.color = color;
+      return label;
+    }));
+    render();
+  });
+
+  function renderReplay(ctx) {
+    replay.forEach((car, i) => {
+      line(ctx, car.trail, colors[i], 2);
+      vehicle(ctx, car, colors[i]);
+      $('podium').children[i].textContent = `第 ${Race.milestones[i]} 代 · ${result(car)}`;
+    });
+    const moving = replay.filter(car => car.active);
+    const leader = best(moving.length ? moving : replay);
+    $('race-stats').textContent = `五代同场　${moving.length ? '行驶中' : '排名第一'} · 第 ${Race.milestones[replay.indexOf(leader)]} 代　${result(leader)}`;
+    telemetry(leader);
+  }
+
+  let examSeed = 2026;
+  $('exam').onclick = () => prepare(30, () => {
+    mode(false, '考试完成，车队训练已暂停。下方展示同一位冠军在五条路线上的表现。');
+    const seed = examSeed++;
+    const runs = Race.examine(sim.record.genes, sim.track, seed);
+    const passed = runs.slice(1).filter(run => fitness(run.car) >= 1);
+    const average = passed.length && passed.reduce((sum, run) => sum + run.car.time, 0) / passed.length / 60;
+    $('exam-summary').textContent = `前 ${sim.history.length} 代的历史冠军 · 考试种子 ${seed}。训练赛道${fitness(runs[0].car) >= 1 ? '通过' : '未通过'}，陌生赛道通过 ${passed.length}/4（${passed.length * 25}%）。`
+      + (passed.length ? `通过的陌生赛道平均耗时 ${average.toFixed(2)} 秒。` : '陌生赛道均未完赛。');
+    $('exam-roads').replaceChildren(...runs.map(({name, road, car}) => {
+      const item = document.createElement('div');
+      const canvas = document.createElement('canvas');
+      canvas.width = 800;
+      canvas.height = 400;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#102130';
+      ctx.fillRect(0, 0, 800, 400);
+      ctx.fillStyle = '#355369';
+      for (let x = 0; x < 800; x++) ctx.fillRect(x, road[x] - width[x], 1, width[x] * 2);
+      const color = fitness(car) >= 1 ? mint : gold;
+      line(ctx, car.trail, color, 10);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(car.x, car.y, 17, 0, 2 * Math.PI);
+      ctx.fill();
+      item.append(canvas, name, document.createElement('br'), result(car));
+      return item;
+    }));
+    $('exam-report').hidden = false;
+    $('exam-report').scrollIntoView({block: 'nearest'});
+  });
+
   function frame(now) {
     const dt = Math.min(100, now - last);
     last = now;
-    if (visible && (running || (duel?.started && !duel.done))) {
+    if (visible && (running || replay?.some(car => car.active) || (duel?.started && !duel.done))) {
       ticks += dt * .06 * (duel ? 1 : +$('pace').value);
       const budget = performance.now() + 10;
       while (target || ticks >= 1) {
         if (target && performance.now() >= budget) break;
         ticks = target ? 0 : ticks - 1;
-        if (duel) {
+        if (replay) {
+          for (const car of replay) drive(car, sim.track);
+        } else if (duel) {
           compete();
           if (duel.done) break;
         } else {
           sim.tick($('mutation').value / 100, $('elite').value / 100);
           if (target && sim.history.length === target) {
-            mode(false, '已完成 10 代训练。点击「挑战冠军」与历史最佳车竞速。');
+            if (afterTraining) afterTraining();
+            else mode(false, '已完成 10 代训练。点击「挑战冠军」与历史最佳车竞速。');
             break;
           }
         }

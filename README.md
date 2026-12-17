@@ -9,7 +9,7 @@
 - `about.html`：个人介绍。
 - `posts/starting.html`：五个项目的总览与详细文章入口。
 - `posts/spotify-design.html`、`song-research.html`、`knowledge-base.html`、`engineering-workflow.html`、`game-mod.html`：五篇项目手记。
-- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking 交互沙盒已上线；实验二：群体神经进化雷达赛车，支持手绘赛道和人机竞速）。
+- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking 交互沙盒与双算法对照；实验二：群体神经进化雷达赛车，支持手绘赛道、人机竞速、五代冠军同场竞速和陌生赛道考试）。
 - [MLP 如何学会奇偶判断？](posts/mlp-parameters.html)：交互式神经网络参数实验，可在浏览器中单步训练网络并观察参数更新。
 - `assets/`：手记页面视觉样式、交互实验样式与脚本、网站图标。
 
@@ -20,6 +20,8 @@
 - 个人知识库：检索数据仅描述当时固定问题集的验收结果，知识资产化框架不等于真实产品已完成交付。
 - 工程工作流：描述历史规则与简化过程，不替代各项目当前仓库的规则。
 - 游戏 Mod：基于已归档的 More Enemies 会话。ARK 修复有当时用户实测反馈，后续 Camp2／桥面候选仍未完成同等实机验证；不分发游戏或 Mod 资源。
+
+迷宫对照和赛车实验可分别从 `posts/ai-game.html#compare` 和 `posts/ai-game.html#race` 进入。赛车竞速和考试在训练不足 30 代时会自动补足。考试固定冠军参数，先复跑训练赛道，再测三条对照路线和一条随机山路。用 Node.js 运行 `node --test tests/maze.test.js tests/race.test.js` 可复查引擎结果。
 
 ## 本地查看
 

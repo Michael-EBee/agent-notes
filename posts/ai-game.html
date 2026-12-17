@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AI 游戏策略学习实验室：在浏览器中交互式运行 Q-Learning 与 SARSA，观察价值热力图扩散、悬崖行走路径分化与 Reward Hacking 现象。">
+  <meta name="description" content="AI 游戏策略学习实验室：在浏览器中交互式运行 Q-Learning 与 SARSA，对照迷宫策略，观看五代赛车冠军同场竞速，测试陌生赛道通过率。">
   <meta name="theme-color" content="#244e40">
   <title>AI 游戏：智能体如何在博弈中学会策略？ · EBee的个人网站</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=3">
   <link rel="stylesheet" href="../assets/styles.css?v=3">
-  <link rel="stylesheet" href="../assets/ai-game-lab.css?v=2">
+  <link rel="stylesheet" href="../assets/ai-game-lab.css?v=4">
   <script defer src="../assets/main.js?v=3"></script>
-  <script defer src="../assets/ai-game-rl.js?v=1"></script>
-  <script defer src="../assets/ai-game-lab.js?v=1"></script>
-  <link rel="stylesheet" href="../assets/race.css">
-  <script defer src="../assets/race-engine.js?v=2"></script>
-  <script defer src="../assets/race.js?v=2"></script>
+  <script defer src="../assets/ai-game-rl.js?v=4"></script>
+  <script defer src="../assets/ai-game-lab.js?v=4"></script>
+  <link rel="stylesheet" href="../assets/race.css?v=4">
+  <script defer src="../assets/race-engine.js?v=4"></script>
+  <script defer src="../assets/race.js?v=4"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -30,7 +30,7 @@
       <div class="note-meta"><span class="tag">交互实验</span><span class="tag tag-violet">迷宫与赛车</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
       <h1>AI 游戏：智能体如何在博弈中学会策略？</h1>
       <p>从马尔可夫决策过程（MDP）出发，在浏览器里实时运行 Q-Learning 与 SARSA。点击编辑迷宫、调节超参数、单步追踪贝尔曼更新，再到雷达赛道训练一支车队，亲自挑战进化出的冠军。</p>
-      <p><a href="#rl-bench">01　迷宫策略</a>　 /　 <a href="#race">02　雷达赛车 ↘</a></p>
+      <p><a href="#rl-bench">01　迷宫策略</a>　 /　 <a href="#compare">双算法对照</a>　 /　 <a href="#race">02　雷达赛车 ↘</a></p>
       <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>策略学习实验室 · 008</span></div>
     </header>
 
@@ -62,6 +62,7 @@
           <button type="button" class="tool-btn tool-reset" id="btn-reset-map">还原预设地图</button>
         </div>
 
+        <div id="map-note" role="status"></div>
         <div class="rl-grid-screen">
           <div class="rl-cells" id="rl-cells"></div>
           <svg class="rl-overlay" id="rl-overlay" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -70,7 +71,7 @@
         <div class="rl-legend">
           <span><i class="swatch swatch-high"></i>高价值通道</span>
           <span><i class="swatch swatch-low"></i>负价值危险区</span>
-          <span><i class="swatch-path"></i>当前贪心最优路径</span>
+          <span><i class="swatch-path"></i>从起点出发的贪心路径</span>
           <span>○ 实时智能体位置</span>
         </div>
 
@@ -103,7 +104,7 @@
           </div>
           <div class="toggle-row">
             <label><input type="checkbox" id="param-decay" checked> 回合推进时自动衰减探索率 ε</label>
-            <label><input type="checkbox" id="param-repeatable"> 允许单回合内重复拾取金币 (+1.2)</label>
+            <label><input type="checkbox" id="param-repeatable"> 重复领币 (+1.2)，切换将清零重训</label>
           </div>
           <div class="seed-row">
             <label for="param-seed">随机种子（固定可复现）</label>
@@ -179,7 +180,7 @@
           <div class="exp-card">
             <div>
               <strong>1. 经典迷宫价值反传</strong>
-              <p>从终点 +10 反向传播出绕开陷阱的最短通道。</p>
+              <p>观察终点奖励如何影响沿途各格的价值。</p>
             </div>
             <div class="exp-actions">
               <button type="button" class="exp-btn" id="exp-maze">运行 250 局</button>
@@ -198,7 +199,7 @@
           <div class="exp-card">
             <div>
               <strong>3. 奖励漏洞（Reward Hacking）</strong>
-              <p>金币可重复拾取时 AI 陷入刷分循环；改为限领一次后恢复通关。</p>
+              <p>比较重复领取和限领一次时的领币次数、回报与通关率。</p>
             </div>
             <div class="exp-actions">
               <button type="button" class="exp-btn alt" id="exp-hack-on">触发漏洞</button>
@@ -210,12 +211,29 @@
       </div>
     </section>
 
+    <section id="compare" aria-labelledby="compare-title">
+      <p class="lab-kicker">01B / SIDE BY SIDE</p>
+      <h2 id="compare-title">同一张地图，谁走得更稳？</h2>
+      <p>两边从零训练，地图、种子和参数相同。实线显示当前贪心路线，底色越亮，格子的最高 Q 值越大。比较路线长度时，也看看探索时掉进陷阱的次数。</p>
+      <div class="pair-tools">
+        <select id="pair-map" aria-label="对照地图"><option value="cliff">标准悬崖</option><option value="current">上方地图与参数</option></select>
+        <button id="pair-run">同步训练</button><button id="pair-skip">跑完 400 局</button><button id="pair-reset">重新读取并清零</button>
+      </div>
+      <div id="pair-config"></div>
+      <div class="pair-boards">
+        <div><h3>Q-Learning</h3><canvas width="600" height="420" aria-label="Q-Learning 当前策略"></canvas><div id="q-report"></div></div>
+        <div><h3>SARSA</h3><canvas width="600" height="420" aria-label="SARSA 当前策略"></canvas><div id="sarsa-report"></div></div>
+      </div>
+      <p id="pair-status" role="status"></p>
+      <small>首次稳定指连续 20 局训练后，贪心路线相同且能通关，记录第 20 局的局号。这是观察指标，不能证明算法已经收敛。上方设置有变化时，点「重新读取并清零」同步。</small>
+    </section>
+
     <section class="lab-section learn">
       <div><p class="lab-kicker">METHOD</p><h2>从试错到策略收敛</h2></div>
       <div class="explanation">
-        <p><strong>马尔可夫决策过程（MDP）。</strong>网格中的每个位置是一个状态 <code>s</code>，上下左右是四个离散动作 <code>a</code>。智能体每走一步都会获得即时奖励 <code>r</code>（空地 −0.04～−0.1，终点 +10，陷阱 −10），目标是最大化整局的折扣累积回报。</p>
-        <p><strong>Q-Learning 与 SARSA 的核心分歧。</strong>Q-Learning 在计算下一状态价值时取乐观估计 <code>max Q(s')</code>（异策略），因此即使探索过程偶尔随机跌落悬崖，学出的最优策略仍会贴着悬崖走最短路径；SARSA 则直接使用下一步实际采样的动作 <code>Q(s', a')</code>（同策略），把探索带来的跌落风险真实计入期望，因而主动选择更远但安全的上方路线。</p>
-        <p class="observation"><strong>为什么会发生 Reward Hacking？</strong>在「金币漏洞」预设中，只要在金币格与邻格之间来回横跳，每两步即可净赚 +1.1 的回报；在折扣因子 γ = 0.95 下，无限刷分的折扣回报上限约为 11.28，高于直接走向终点的 +10。智能体并不是“变笨了”，而是忠实地优化了被写错的奖励函数。</p>
+        <p><strong>马尔可夫决策过程（MDP）。</strong>状态 <code>s</code> 包括网格位置，限领模式下还包括本局已领取的金币集合，上下左右是四个离散动作 <code>a</code>。智能体每走一步都会获得即时奖励 <code>r</code>（空地 −0.04～−0.1，终点 +10，陷阱 −10 或 −15），目标是最大化整局的折扣累积回报。</p>
+        <p><strong>Q-Learning 与 SARSA 的核心分歧。</strong>Q-Learning 在计算下一状态价值时取乐观估计 <code>max Q(s')</code>（异策略），在悬崖预设中常学到贴边的短路线；SARSA 则直接使用下一步实际采样的动作 <code>Q(s', a')</code>（同策略），把探索带来的跌落风险真实计入期望，因此可能选择离悬崖更远的路线。</p>
+        <p class="observation"><strong>为什么会发生 Reward Hacking？</strong>在「金币漏洞」预设中，只要在金币格与邻格之间来回横跳，每两步即可净赚 +1.1 的回报；若从邻格开始，先领币再返回，γ = 0.95 时无限重复的折扣回报约为 11.31。实际每局最多 60 步，面板显示未折扣的累计回报。智能体并不是“变笨了”，而是忠实地优化了被写错的奖励函数。</p>
       </div>
     </section>
 
@@ -232,6 +250,11 @@
             <select id="pace" aria-label="训练倍速"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select>
             <button id="duel">挑战冠军</button><button id="edit-road">手绘赛道</button><button id="restore-road">原赛道</button>
           </div>
+          <div class="race-row race-events">
+            <button id="champions">训练至 30 代并同场竞速</button>
+            <button id="exam">陌生赛道考试</button>
+          </div>
+          <div id="podium" class="race-row" hidden></div>
           <div class="race-row" id="steer" hidden>
             <button data-key="ArrowLeft">↶ 左转</button><button data-key="ArrowRight">↷ 右转</button>
             <button data-key="ArrowDown">减速</button><button data-key="ArrowUp">加速</button>
@@ -255,13 +278,19 @@
           <canvas id="weights" width="600" height="90" aria-label="56 个参数从负到正的直方图"></canvas>
         </div>
       </div>
+      <div id="exam-report" hidden>
+        <h3>陌生赛道考试</h3>
+        <p id="exam-summary" role="status"></p>
+        <div id="exam-roads"></div>
+        <small>蓝绿色轨迹表示完赛，橙色圆点标出未完赛的位置。每条赛道只跑一次，训练赛道单列。重复考试会更换随机山路。通过这几条路线不能证明所有新路线都能跑通。</small>
+      </div>
       <p>每辆车用五个距离和车速决定转向与油门。未完赛按路程进度打分，完赛得 1 分，再按剩余时间加分。每代保留高分车，其余车由精英交叉、随机变异产生。网络图中绿色表示正值，紫色表示负值，节点越大，激活值的绝对值越大。</p>
-      <p>试试把第一个弯改到下方，再挑战历史冠军。改道会保留车队参数并重计代数，改车数或重置训练会用种子 2026 重新生成车队。与<a href="mlp-parameters.html">奇偶判断实验</a>不同，这里只凭比赛成绩筛选参数。</p>
+      <p>试试把第一个弯改到下方，重新训练，看看车队要多久才能适应。改道会保留车队参数并重计代数，改车数或重置训练会用种子 2026 重新生成车队。与<a href="mlp-parameters.html">奇偶判断实验</a>不同，这里只凭比赛成绩筛选参数。</p>
     </section>
     <section class="sources">
       <h2>实现与参考</h2>
       <div>
-        <a href="https://github.com/Michael-EBee/agent-notes/blob/main/assets/ai-game-rl.js" target="_blank" rel="noopener noreferrer">GridWorldRL 核心算法源码 ↗</a>
+        <a href="https://github.com/Michael-EBee/agent-notes/blob/main/assets/ai-game-rl.js?v=4" target="_blank" rel="noopener noreferrer">GridWorldRL 核心算法源码 ↗</a>
         <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" rel="noopener noreferrer">Sutton &amp; Barto《Reinforcement Learning》↗</a>
       </div>
       <p>迷宫中的所有数值、热力图、轨迹与回报曲线均由浏览器本地运行 <code>GridWorldRL</code> 实时计算得出，支持切换固定随机种子复现。</p>

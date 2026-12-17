@@ -63,6 +63,26 @@ const Race = (() => {
     sense(car, track);
   }
 
+  // Keep the exam random stream separate from evolution.
+  function examine(genes, track, seed) {
+    // Golden-angle spacing prevents nearly identical bends on successive exams.
+    const offset = seed * Math.PI * (3 - Math.sqrt(5));
+    const amplitude = 58 + ((Math.imul(seed, 0x85ebca6b) >>> 0) / 4294967296) * 22;
+    const roads = [
+      ['训练赛道', track],
+      ['镜像弯道', track.map(y => 400 - y)],
+      ['舒缓长弯', course.map((_, x) => 200 - 102 * Math.sin((x - 40) * Math.PI / 360) ** 3)],
+      ['连续折弯', course.map((_, x) => 200 + 70 * Math.sin((x - 40) * Math.PI / 134))],
+      ['随机山路', course.map((_, x) => 200 + amplitude * Math.sin((x - 40) / 61 + offset) + 26 * Math.sin(x / 31))]
+    ];
+    return roads.map(([name, road]) => {
+      const car = spawn(genes, road);
+      while (car.active) drive(car, road);
+      return { name, road, car };
+    });
+  }
+
+  const milestones = [1, 5, 10, 20, 30];
   class Training {
     constructor(size, track = course) {
       let seed = 2026;
@@ -70,6 +90,7 @@ const Race = (() => {
       this.track = track;
       this.history = [];
       this.record = null;
+      this.champions = [];
       this.cars = Array.from({ length: size }, () =>
         spawn(Array.from({ length: 56 }, () => this.random() * 2 - 1), track));
     }
@@ -80,6 +101,7 @@ const Race = (() => {
       const ranked = this.cars.sort((a, b) => fitness(b) - fitness(a));
       if (!this.record || fitness(ranked[0]) > fitness(this.record)) this.record = ranked[0];
       this.history.push([fitness(ranked[0]), ranked.reduce((s, c) => s + fitness(c), 0) / ranked.length]);
+      if (milestones.includes(this.history.length)) this.champions.push(ranked[0].genes.slice());
       const count = Math.max(2, Math.round(retain * ranked.length));
       const parent = () => ranked[Math.floor(this.random() * count)].genes;
       this.cars = ranked.map((car, i) => {
@@ -93,6 +115,6 @@ const Race = (() => {
       });
     }
   }
-  return { Training, course, width, drive, spawn, fitness, clamp };
+  return { Training, milestones, examine, course, width, drive, spawn, fitness, clamp };
 })();
 if (typeof module !== 'undefined') module.exports = Race;

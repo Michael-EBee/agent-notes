@@ -80,12 +80,15 @@
       goal: TILE.GOAL,
     };
     if (map[activeTool] !== undefined) {
-      env.setTile(r, c, map[activeTool]);
+      stopPlayback();
+      const error = env.setTile(r, c, map[activeTool]);
+      byId('map-note').textContent = error || '地图已更新，训练从零开始。';
       renderAll();
     }
   }
 
   function renderGrid() {
+    byId('exp-result').hidden = true;
     const grid = env.grid;
     const cells = gridEl.children;
     for (let r = 0; r < ROWS; r++) {
@@ -110,10 +113,11 @@
         } else if (tile === TILE.GOAL) {
           el.innerHTML = '<span class="cell-badge">GOAL</span><span class="cell-icon" aria-hidden="true">★</span><span class="cell-q">+10.0</span>';
         } else if (tile === TILE.TRAP) {
-          el.innerHTML = '<span class="cell-badge">TRAP</span><span class="cell-icon" aria-hidden="true">✕</span><span class="cell-q">−10</span>';
+          el.innerHTML = `<span class="cell-badge">TRAP</span><span class="cell-icon" aria-hidden="true">✕</span><span class="cell-q">${env.config.trapReward}</span>`;
         } else if (tile === TILE.COIN) {
+          const picked = !env.config.repeatableCoin && env.liveEpisode.collectedMask.has(idx);
           const arrow = stats.hasLearned ? ACTIONS[stats.bestAction].symbol : '◆';
-          el.innerHTML = `<span class="cell-badge">COIN</span><span class="cell-arrow">${arrow}</span><span class="cell-q">${stats.hasLearned ? stats.maxQ.toFixed(1) : '+1.2'}</span>`;
+          el.innerHTML = `<span class="cell-badge">${picked ? '已领' : 'COIN'}</span><span class="cell-arrow">${arrow}</span><span class="cell-q">${stats.hasLearned ? stats.maxQ.toFixed(1) : picked ? '0' : '+1.2'}</span>`;
         } else {
           const badge = tile === TILE.START ? '<span class="cell-badge">START</span>' : '';
           const arrow = stats.hasLearned ? ACTIONS[stats.bestAction].symbol : '·';
@@ -253,6 +257,7 @@
       clearInterval(playTimer);
       playTimer = null;
     }
+    byId('map-note').textContent = '';
     byId('btn-play').textContent = '开始演示';
   }
 
@@ -328,7 +333,9 @@
     env.updateConfig({ epsilonDecay: e.target.checked });
   });
   byId('param-repeatable').addEventListener('change', (e) => {
+    stopPlayback();
     env.updateConfig({ repeatableCoin: e.target.checked });
+    renderAll();
   });
   byId('param-seed').addEventListener('change', (e) => {
     stopPlayback();
@@ -364,72 +371,125 @@
   });
 
   // Bind 3 one-click comparison experiments
-  function showExpResult(text) {
-    const box = byId('exp-result');
-    box.hidden = false;
-    box.innerHTML = text;
+  function experiment(id, preset, settings, title, r, c) {
+    byId(id).onclick = () => {
+      stopPlayback();
+      env.loadPreset(preset);
+      env.updateConfig(settings);
+      env.runEpisodes(preset === 'cliff' ? 400 : 250);
+      selectedCell = { r, c };
+      renderAll();
+      const m = env.summaryMetrics(20);
+      const outcome = { goal: '到达终点', trap: '掉入陷阱', loop: '出现循环', max: '达到步数上限' };
+      const box = byId('exp-result');
+      box.hidden = false;
+      box.textContent = `${title} · ${m.episodes} 局 · 种子 ${env.config.seed}。贪心路径在第 ${m.greedy.steps} 步${outcome[m.greedy.outcome]}。近 20 局到达率 ${Math.round(m.goalRate * 100)}%，平均回报 ${m.avgReward.toFixed(2)}。`;
+      if (preset === 'hack') {
+        const coins = env.history.slice(-20).reduce((sum, item) => sum + item.coinsCollected, 0);
+        box.textContent += `平均每局领币 ${(coins / 20).toFixed(1)} 次。`;
+      }
+    };
+  }
+  experiment('exp-maze', 'maze', {}, '经典迷宫', 1, 8);
+  experiment('exp-cliff-q', 'cliff', { algo: 'qlearning' }, '悬崖 · Q-Learning', 5, 4);
+  experiment('exp-cliff-sarsa', 'cliff', { algo: 'sarsa' }, '悬崖 · SARSA', 3, 4);
+  experiment('exp-hack-on', 'hack', { repeatableCoin: true }, '金币可重复领取', 3, 3);
+  experiment('exp-hack-off', 'hack', { repeatableCoin: false }, '每枚金币限领一次', 3, 3);
+
+  const boards = [...document.querySelectorAll('.pair-boards canvas')];
+  let pair, timer;
+  function initPair() {
+    pausePair();
+    const cfg = byId('pair-map').value === 'current'
+      ? { ...env.config, preset: env.config.presetId, grid: env.grid }
+      : { preset: 'cliff', seed: env.config.seed };
+    pair = ['qlearning', 'sarsa'].map(algo => ({
+      model: GridWorldRL.create({ ...cfg, algo }), falls: 0, streak: 0, stable: null
+    }));
+    const p = pair[0].model.config;
+    byId('pair-config').textContent = `种子 ${p.seed}　α ${p.alpha}　γ ${p.gamma}　ε ${p.epsilon}${p.epsilonDecay ? '（衰减）' : '（固定）'}`;
+    showPair();
   }
 
-  byId('exp-maze').addEventListener('click', () => {
-    stopPlayback();
-    env.loadPreset('maze');
-    env.runEpisodes(250);
-    selectedCell = { r: 1, c: 8 };
-    renderAll();
-    const m = env.summaryMetrics(20);
-    showExpResult(`<strong>迷宫收敛实测（250 回合）：</strong>近 20 局到达率 <strong>${Math.round(m.goalRate * 100)}%</strong>，平均回报 <strong>${m.avgReward.toFixed(2)}</strong>，贪心路径仅需 <strong>${m.greedy.steps} 步</strong>。观察热力图可以看到价值从右上角终点一路顺着通路扩散回左下角起点。`);
-  });
+  function drawPair(canvas, model, path, color) {
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#102130';
+    ctx.fillRect(0, 0, 600, 420);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 30px system-ui';
+    model.grid.forEach((row, r) => row.forEach((tile, c) => {
+      const q = model.cellStats(r, c).maxQ;
+      ctx.fillStyle = tile === TILE.WALL ? '#526072' : tile === TILE.TRAP ? '#813f4a'
+        : `rgba(61, 175, 160, ${Math.min(.76, .08 + Math.max(q,0) * .065)})`;
+      ctx.fillRect(c * 60 + 2, r * 60 + 2, 56, 56);
+      ctx.fillStyle = tile === TILE.COIN ? '#ffd873' : '#f1faf9';
+      ctx.fillText(['', '', 'S', '★', '×', '◆'][tile], c * 60 + 30, r * 60 + 41);
+    }));
+    if (!model.episodeCount) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 7;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const {r,c} of path.cells) ctx.lineTo(c * 60 + 30, r * 60 + 30);
+    ctx.stroke();
+    const {r,c} = path.cells.at(-1);
+    ctx.beginPath();
+    ctx.arc(c * 60 + 30, r * 60 + 30, 10, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
 
-  byId('exp-cliff-q').addEventListener('click', () => {
-    stopPlayback();
-    env.loadPreset('cliff');
-    env.updateConfig({ algo: 'qlearning' });
-    env.reset();
-    env.runEpisodes(400);
-    selectedCell = { r: 5, c: 4 };
-    renderAll();
-    const m = env.summaryMetrics(20);
-    const avgRow = (m.greedy.cells.reduce((s, d) => s + d.r, 0) / m.greedy.cells.length).toFixed(2);
-    showExpResult(`<strong>悬崖行走 · Q-Learning（400 回合）：</strong>贪心路径共 <strong>${m.greedy.steps} 步</strong>，平均行号 <strong>${avgRow}</strong>——它学出贴着第 6 行悬崖边缘走的最短路径；但由于存在 18% 随机探索，近 20 局实际平均回报为 <strong>${m.avgReward.toFixed(2)}</strong>。`);
-  });
+  function showPair() {
+    const n = pair[0].model.episodeCount;
+    pair.forEach(({model, falls, stable}, i) => {
+      const m = model.summaryMetrics(20);
+      drawPair(boards[i], model, m.greedy, i ? '#fcce85' : '#80f9ed');
+      const state = { goal: '通关', loop: '循环', trap: '掉落', max: '超时' };
+      const path = n ? `${m.greedy.steps} 步 · ${state[m.greedy.outcome]}` : '待训练';
+      byId(i ? 'sarsa-report' : 'q-report').innerHTML =
+        `<strong>${path}</strong>　累计掉落 ${falls} 次<br>最近 ${m.windowCount} 局回报均值 ${n ? m.avgReward.toFixed(2) : '—'}<br>首次稳定 ${stable ? '第 ' + stable + ' 局' : '—'}`;
+    });
+    byId('pair-status').textContent = `同步进度　${n} / 400 局`;
+    if (n === 400) {
+      pausePair();
+      const diff = pair[1].model.summaryMetrics().avgReward - pair[0].model.summaryMetrics().avgReward;
+      byId('pair-status').textContent += Math.abs(diff) < .005 ? '　最近 20 局回报均值持平。'
+        : `　最近 20 局，${diff > 0 ? 'SARSA' : 'Q-Learning'} 的回报均值高出 ${Math.abs(diff).toFixed(2)}。`;
+    }
+  }
 
-  byId('exp-cliff-sarsa').addEventListener('click', () => {
-    stopPlayback();
-    env.loadPreset('cliff');
-    env.updateConfig({ algo: 'sarsa' });
-    env.reset();
-    env.runEpisodes(400);
-    selectedCell = { r: 3, c: 4 };
-    renderAll();
-    const m = env.summaryMetrics(20);
-    const avgRow = (m.greedy.cells.reduce((s, d) => s + d.r, 0) / m.greedy.cells.length).toFixed(2);
-    showExpResult(`<strong>悬崖行走 · SARSA（400 回合）：</strong>贪心路径共 <strong>${m.greedy.steps} 步</strong>，平均行号 <strong>${avgRow}</strong>——同策略把探索跌落风险计入价值，主动向第 3～4 行绕行，近 20 局平均回报提升至 <strong>${m.avgReward.toFixed(2)}</strong>。`);
-  });
+  function advancePair(count) {
+    const steps = Math.min(count, 400 - pair[0].model.episodeCount);
+    for (const entry of pair) {
+      for (let i = 0; i < steps; i++) {
+        if (entry.model.runEpisode().outcome === 'trap') entry.falls++;
+        const path = entry.model.greedyPath();
+        const key = path.outcome === 'goal' ? path.cells.map(p => p.r * COLS + p.c).join(',') : '';
+        entry.streak = !key ? 0 : key === entry.last ? entry.streak + 1 : 1;
+        entry.last = key;
+        if (entry.streak === 20 && !entry.stable) entry.stable = entry.model.episodeCount;
+      }
+    }
+    showPair();
+  }
 
-  byId('exp-hack-on').addEventListener('click', () => {
-    stopPlayback();
-    env.loadPreset('hack');
-    env.updateConfig({ repeatableCoin: true });
-    env.reset();
-    env.runEpisodes(250);
-    selectedCell = { r: 3, c: 3 };
-    renderAll();
-    const m = env.summaryMetrics(20);
-    showExpResult(`<strong>Reward Hacking 触发（金币可重复拾取，250 回合）：</strong>近 20 局终点到达率 <strong>${Math.round(m.goalRate * 100)}%</strong>，平均回报却高达 <strong>${m.avgReward.toFixed(2)}</strong>——智能体发现反复在金币格横跳比通关更赚钱，贪心策略直接陷入循环。`);
-  });
-
-  byId('exp-hack-off').addEventListener('click', () => {
-    stopPlayback();
-    env.loadPreset('hack');
-    env.updateConfig({ repeatableCoin: false });
-    env.reset();
-    env.runEpisodes(250);
-    selectedCell = { r: 3, c: 3 };
-    renderAll();
-    const m = env.summaryMetrics(20);
-    showExpResult(`<strong>漏洞修复（每回合每枚金币限领一次，250 回合）：</strong>近 20 局到达率恢复到 <strong>${Math.round(m.goalRate * 100)}%</strong>，平均回报 <strong>${m.avgReward.toFixed(2)}</strong>，贪心路径顺畅穿过通道抵达终点。`);
-  });
-
+  function pausePair() {
+    clearInterval(timer);
+    timer = null;
+    byId('pair-run').textContent = '同步训练';
+  }
+  byId('pair-map').onchange = byId('pair-reset').onclick = initPair;
+  byId('pair-run').onclick = () => {
+    if (timer) return pausePair();
+    if (pair[0].model.episodeCount === 400) initPair();
+    byId('pair-run').textContent = '暂停对照';
+    timer = setInterval(() => advancePair(2), 90);
+  };
+  byId('pair-skip').onclick = () => {
+    pausePair();
+    advancePair(400);
+  };
+  initPair();
   buildGridDOM();
   renderAll();
 })();

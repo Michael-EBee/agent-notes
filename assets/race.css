@@ -36,3 +36,15 @@
   .race-settings input { width: 95%; }
   .race-settings button { grid-column: 2; grid-row: 1; }
 }
+
+.race-events, #podium { margin-top: 10px; }
+.race-events button { border-color: #68b6a6; color: #99f2df; }
+#podium { font-size: 13px; font-variant-numeric: tabular-nums; }
+#exam-report { padding: 18px; background: #e6efe8; border-radius: 8px; margin-top: 16px; }
+#exam-report h3 { margin: 0; }
+#exam-roads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 14px 0; font-size: 14px; }
+#exam-roads canvas { display: block; width: 100%; border-radius: 5px; margin-bottom: 6px; }
+@media (max-width: 720px) {
+  #exam-roads { grid-template-columns: 1fr 1fr; }
+  #exam-roads > div:first-child { grid-column: 1 / -1; }
+}
