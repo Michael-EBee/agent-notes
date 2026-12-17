@@ -3,13 +3,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>夜航环线 · EBee Racing Lab</title>
-<link rel="stylesheet" href="../assets/circuit/style.css">
+<link rel="stylesheet" href="../assets/circuit/style.css?v=2">
 <header><a href="ai-game.html#race">← EBee / 实验室</a><strong>夜航环线 <i>NEON CIRCUIT</i></strong><button id="full">全屏</button></header>
 <main>
 <nav><button data-mode="train">群体训练</button><button data-mode="cup">冠军大奖赛</button><button data-mode="versus">人机竞速</button><button data-mode="exam">泛化考试</button><button data-mode="edit">赛道编辑</button></nav>
 <section>
 <div id="screen">
 <div id="hud"></div>
+<div id="stage" hidden><canvas id="world" aria-label="3D 追尾视角"></canvas><canvas id="mini" width="300" height="220" aria-label="车辆位置"></canvas></div>
 <canvas id="view" width="1200" height="720" aria-label="环形赛车场"></canvas>
 <div id="touch" hidden><button data-key="KeyA">A 左转</button><button data-key="KeyD">D 右转</button><button data-key="KeyS">S 刹车</button><button data-key="KeyW">W 加速</button></div>
 <div id="message" role="status"></div>
@@ -31,15 +32,25 @@
 <label id="rival">对手<select id="opponent"></select></label>
 <div id="standings"></div>
 </div>
+<label>画质<select id="quality"><option value="auto">自动 3D</option><option value="high">高清 3D</option><option value="low">流畅 3D</option><option value="flat">省电 2D</option></select></label>
 <div id="extra"></div>
 <small id="tip"></small>
+<div id="radio">
+<label>驾驶音量<input type="range" id="volume" min="0" max="100" value="32"></label>
+<label for="song">夜航电台 · QQ 音乐</label>
+<select id="song"></select>
+<a target="_blank" rel="noopener noreferrer" id="listen">在 QQ 音乐播放 ↗</a>
+<small>选曲后在新标签页播放，返回这里按 W 继续。播放权限由 QQ 音乐决定。</small>
+</div>
 </aside>
 </section>
 <div id="report"></div>
 </main>
-<script src="../assets/circuit/core.js"></script>
+<script src="../assets/circuit/core.js?v=2"></script>
 <script src="../assets/circuit/ai.js"></script>
 <script src="../assets/circuit/draw.js"></script>
 <script src="../assets/circuit/champions.js"></script>
-<script src="../assets/circuit/app.js"></script>
+<script src="../assets/circuit/world.js"></script>
+<script src="../assets/circuit/sound.js"></script>
+<script src="../assets/circuit/app.js?v=2"></script>
 </html>

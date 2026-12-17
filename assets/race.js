@@ -5,8 +5,7 @@
   const board = $('track');
   const colors = ['#ff8889', '#ffb171', '#f4e681', '#80baff', mint];
   let replay = null, afterTraining = null;
-  const keys = new Set();
-  let sim = new Training(48), running = false, target = 0, duel, editing = false;
+  let sim = new Training(48), running = false, target = 0, editing = false;
   let visible = false, last = 0, ticks = 0;
   const info = text => { $('race-info').textContent = text; };
   const best = cars => cars.reduce((a, b) => fitness(a) >= fitness(b) ? a : b);
@@ -141,7 +140,7 @@
       renderReplay(ctx);
       return;
     }
-    if (sim.record && !duel) {
+    if (sim.record) {
       line(ctx, sim.record.trail, '#ffcc80ce', 3);
       ctx.fillStyle = gold;
       ctx.beginPath();
@@ -149,8 +148,8 @@
       ctx.fill();
     }
     const live = sim.cars.filter(c => c.active);
-    const leader = duel ? duel.ai : best(live);
-    if (!duel) for (const c of sim.cars) {
+    const leader = best(live);
+    for (const c of sim.cars) {
       if (c.active) vehicle(ctx, c, '#87bfff66');
       else {
         ctx.fillStyle = c.crashed ? '#fa9079aa' : mint;
@@ -163,13 +162,8 @@
       ctx.fillRect(ray[0]-2,ray[1]-2,4,4);
     }
     vehicle(ctx, leader, mint);
-    if (duel) {
-      vehicle(ctx, duel.player, gold);
-      $('race-stats').textContent = '玩家 ' + progress(duel.player) + '　AI ' + progress(leader) + '　' + (duel.player.time / 60).toFixed(2) + ' s';
-    } else {
       $('race-stats').textContent = '第 ' + (sim.history.length + 1) + ' 代　存活 ' + live.length + '/' + sim.cars.length + '　本代 ' + progress(best(sim.cars))
         + (sim.record ? '　纪录 ' + progress(sim.record) : '');
-    }
     telemetry(leader);
   }
 
@@ -178,16 +172,12 @@
     running = run;
     ticks = 0;
     target = 0;
-    duel = null;
     replay = null;
     afterTraining = null;
     $('podium').hidden = true;
     editing = draw;
-    keys.clear();
-    $('steer').hidden = true;
     board.classList.toggle('editing', draw);
     $('edit-road').textContent = draw ? '完成绘制' : '手绘赛道';
-    $('duel').textContent = '挑战冠军';
     $('run').textContent = run ? '暂停训练' : '开始训练';
     info(message);
     render();
@@ -238,48 +228,6 @@
     bend(e);
   };
   board.onpointermove = bend;
-
-  $('duel').onclick = () => {
-    if (duel) return mode(false, '已返回训练，原车队进度保留。');
-    mode(false, '橙色是你。按方向键或下方按钮发车，左右转向，上下加减速，松开回正。');
-    const champion = sim.record || best(sim.cars);
-    duel = { player: spawn(null, sim.track), ai: spawn(champion.genes, sim.track), started: false };
-    $('duel').textContent = '退出竞速';
-    $('steer').hidden = false;
-    if (!sim.history.length) info('尚未跑完首代，先与当前最佳车对战。橙色是你，按方向键或下方按钮发车。');
-    render();
-  };
-  function press(key) {
-    if (!duel || duel.done) return;
-    keys.add(key);
-    duel.started = true;
-  }
-  window.addEventListener('keydown', e => {
-    if (!duel || duel.done || !visible || !e.key.startsWith('Arrow') || e.target.matches('input,select')) return;
-    e.preventDefault();
-    press(e.key);
-  });
-  window.addEventListener('keyup', e => keys.delete(e.key));
-  window.addEventListener('blur', () => keys.clear());
-  for (const button of $('steer').children) {
-    button.onpointerdown = e => {
-      button.setPointerCapture(e.pointerId);
-      press(button.dataset.key);
-    };
-    button.onlostpointercapture = () => keys.delete(button.dataset.key);
-  }
-  function compete() {
-    const { player, ai } = duel;
-    const axis = (a,b) => Number(keys.has(a)) - Number(keys.has(b));
-    drive(player, sim.track, [axis('ArrowRight','ArrowLeft'), axis('ArrowUp','ArrowDown')]);
-    drive(ai, sim.track);
-    if (!player.active && !ai.active) {
-      duel.done = true;
-      const result = c => c.crashed ? '撞墙' : c.x >= 760 ? (c.time/60).toFixed(2) + ' 秒完赛' : '超时';
-      const diff = fitness(player) - fitness(ai);
-      info((diff > 0 ? '你赢了！' : diff < 0 ? 'AI 获胜。' : '平局。') + '你' + result(player) + '，AI ' + result(ai) + '。未完赛时比较进度。');
-    }
-  }
 
   function prepare(generation, action) {
     board.scrollIntoView({ block: 'nearest' });
@@ -354,22 +302,19 @@
   function frame(now) {
     const dt = Math.min(100, now - last);
     last = now;
-    if (visible && (running || replay?.some(car => car.active) || (duel?.started && !duel.done))) {
-      ticks += dt * .06 * (duel ? 1 : +$('pace').value);
+    if (visible && (running || replay?.some(car => car.active))) {
+      ticks += dt * .06 * +$('pace').value;
       const budget = performance.now() + 10;
       while (target || ticks >= 1) {
         if (target && performance.now() >= budget) break;
         ticks = target ? 0 : ticks - 1;
         if (replay) {
           for (const car of replay) drive(car, sim.track);
-        } else if (duel) {
-          compete();
-          if (duel.done) break;
         } else {
           sim.tick($('mutation').value / 100, $('elite').value / 100);
           if (target && sim.history.length === target) {
             if (afterTraining) afterTraining();
-            else mode(false, '已完成 10 代训练。点击「挑战冠军」与历史最佳车竞速。');
+            else mode(false, '已完成 10 代训练。可继续训练或观看历代冠军同场竞速。');
             break;
           }
         }

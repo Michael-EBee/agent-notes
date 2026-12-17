@@ -46,3 +46,29 @@ test('rejects self intersections and evaluates without changing trained networks
     });
   }
 });
+
+test('race walls slow cars without retiring them; training still eliminates',()=>{
+  for(const racing of [false,true]){
+    const t=R.track(R.layouts[2]),car=R.spawn(t);
+    car.racing=racing;
+    car.v=26;car.angle+=Math.PI/2;
+    for(let i=0;i<18&&!car.impact&&!car.status;i++) R.drive(t,car,0,1);
+    if(!racing)assert.equal(car.status,'撞墙');
+    else{
+      assert.ok(car.impact&&car.v<15);
+      const before=car.v;
+      for(let i=0;i<5;i++)R.drive(t,car,0,1);
+      assert.ok(!car.status&&car.v>before);
+    }
+  }
+});
+test('oriented car bodies separate and transfer speed on rear contact',()=>{
+  const t=R.track(R.layouts[2]),cars=Array.from({length:6},()=>R.spawn(t));
+  R.grid(t,cars);
+  for(const [i,a] of cars.entries())for(const b of cars.slice(0,i))assert.equal(R.contact(a,b),false);
+  const [a,b]=cars;
+  a.angle=b.angle=.73;
+  b.x=a.x+3*Math.cos(a.angle);b.y=a.y+3*Math.sin(a.angle);a.v=20;
+  assert.ok(R.contact(a,b));
+  assert.ok(b.v>0&&a.v<20&&Math.hypot(a.x-b.x,a.y-b.y)>4.39);
+});

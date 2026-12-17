@@ -71,11 +71,20 @@ const Circuit = (() => {
     const along=(c.x-p.x)*p.ny-(c.y-p.y)*p.nx;
     const position=closest+along/t.step;
     const lateral=(c.x-p.x)*p.nx+(c.y-p.y)*p.ny;
-    if(abs(lateral)+2.2*abs(sin(delta))+abs(cos(delta))>t.w) c.status='撞墙';
+    const over=abs(lateral)+2.2*abs(sin(delta))+abs(cos(delta))-t.w;
+    if(over>0){
+      if(!c.racing)c.status='撞墙';
+      else{
+        const side=Math.sign(lateral);
+        c.x-=side*(over+.36)*p.nx;c.y-=side*(over+.36)*p.ny;
+        c.angle=p.angle-side*.16;c.turn=0;c.impact=c.ticks;c.v*=.42;
+      }
+    }
     if(c.ticks%5===0)c.trail.push([c.x,c.y]);
     if(c.status)return;
     if(position>c.peak+.01){c.peak=position;c.stall=0;}else c.stall++;
-    if(c.stall>150 || c.ticks-c.last>3600)c.status='超时';
+    if(!c.racing&&(c.stall>150 || c.ticks-c.last>3600))c.status='超时';
+    if(c.racing&&c.genes&&c.stall>150){c.angle=p.angle;c.v=8;c.stall=0}
     // Unwrapped nearest segment + sequential gates prevent finish-line farming.
     if(position>=(c.gates+1)*t.size/24 && cos(delta)>0){
       c.gates++;c.splits.push(c.ticks);
@@ -85,6 +94,31 @@ const Circuit = (() => {
       }
     }
   }
-  return {track,layouts,spawn,drive,rng,clamp};
+  function grid(t,cars){
+    cars.forEach((c,i)=>{
+      const row=cars.length===2?i:floor(i/2);
+      const p=t.at(-2*row),side=cars.length===2?0:(i%2?2:-2);
+      Object.assign(c,{racing:true,x:p.x+p.nx*side,y:p.y+p.ny*side,angle:p.angle,index:-2*row});
+    });
+  }
+  // Separating axes of both oriented 4.4 x 2 m car bodies.
+  function contact(a,b){
+    const dx=b.x-a.x,dy=b.y-a.y;
+    if(a.status||b.status||dx*dx+dy*dy>24)return false;
+    let depth=Infinity,nx,ny;
+    for(const axis of [a.angle,b.angle,a.angle+PI/2,b.angle+PI/2]){
+      const extent=c=>2.2*abs(cos(c.angle-axis))+abs(sin(c.angle-axis));
+      const d=dx*cos(axis)+dy*sin(axis), overlap=extent(a)+extent(b)-abs(d);
+      if(overlap<=0)return false;
+      if(overlap<depth){depth=overlap;nx=cos(axis)*(d<0?-1:1);ny=sin(axis)*(d<0?-1:1)}
+    }
+    const va=cos(a.angle)*nx+sin(a.angle)*ny,vb=cos(b.angle)*nx+sin(b.angle)*ny;
+    const impulse=max(0,(a.v*va-b.v*vb)*.58);
+    a.x-=nx*depth/2;a.y-=ny*depth/2;b.x+=nx*depth/2;b.y+=ny*depth/2;
+    a.v=clamp(a.v-impulse*va,0,48);b.v=clamp(b.v+impulse*vb,0,48);
+    if(impulse>1){a.impact=a.ticks;b.impact=b.ticks}
+    return true;
+  }
+  return {track,layouts,spawn,drive,rng,clamp,grid,contact};
 })();
 if(typeof module!=='undefined')module.exports=Circuit;

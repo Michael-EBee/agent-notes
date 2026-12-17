@@ -9,7 +9,7 @@
 - `about.html`：个人介绍。
 - `posts/starting.html`：五个项目的总览与详细文章入口。
 - `posts/spotify-design.html`、`song-research.html`、`knowledge-base.html`、`engineering-workflow.html`、`game-mod.html`：五篇项目手记。
-- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking 交互沙盒与双算法对照；实验二：群体神经进化雷达赛车，支持手绘赛道、人机竞速、五代冠军同场竞速和陌生赛道考试）。
+- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking 交互沙盒与双算法对照；实验二：群体神经进化雷达赛车，支持手绘赛道、五代冠军同场竞速和陌生赛道考试）。
 - [MLP 如何学会奇偶判断？](posts/mlp-parameters.html)：交互式神经网络参数实验，可在浏览器中单步训练网络并观察参数更新。
 - `assets/`：手记页面视觉样式、交互实验样式与脚本、网站图标。
 
@@ -24,6 +24,8 @@
 迷宫对照和赛车实验可分别从 `posts/ai-game.html#compare` 和 `posts/ai-game.html#race` 进入。赛车竞速和考试在训练不足 30 代时会自动补足。考试固定冠军参数，先复跑训练赛道，再测三条对照路线和一条随机山路。用 Node.js 运行 `node --test tests/maze.test.js tests/race.test.js` 可复查引擎结果。
 
 ## 夜航环线
+
+玩家参赛使用 WebGL 追尾视角，可切换 2D。Three.js 0.160.1 在首次进入驾驶视角时从本站加载，许可见 `assets/circuit/vendor/LICENSE`。比赛中车辆按有方向的矩形检测碰撞，撞墙减速。AI 训练与独立评分仍按撞墙淘汰。驾驶音效由 Web Audio 合成，歌曲通过 QQ 音乐分享链接在新标签页打开。
 
 独立页面 `posts/circuit.html#versus` 支持 WASD 驾驶，`#train`、`#cup`、`#exam`、`#edit` 分别进入训练、大奖赛、泛化考试和编辑器。默认雾岭车队加载种子 2026、48 辆车、变异率 14% 的五代冠军参数。进入训练后用本机车队。运行 `node --test tests/circuit.test.js` 可重新训练并核实冠军权重。自定义赛道与训练进度只保留在当前页面。
 

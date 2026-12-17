@@ -32,9 +32,10 @@ $('count').onchange=reset;
 $('reset').onclick=reset;
 $('mutation').oninput=()=>{comparison=null;$('rate').value=$('mutation').value+'%'};
 $('mutation').oninput();
+$('quality').onchange=()=>{World.hide();draw()};
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 function select(next){
-  stop();mode=next;
+  World.hide();stop();mode=next;
   comparing=false;
   t=pop.t;
   $('map').disabled=false;
@@ -46,7 +47,7 @@ function select(next){
   $('extra').replaceChildren();
   $('view').style.touchAction=edit?'none':'auto';
   $('opponent').replaceChildren(new Option('历史最佳','best'),...archive().map(({gen},i)=>new Option('第 '+gen+' 代',i)));
-  $('tip').textContent=training?'换赛道或车数会重置车队。每圈依次通过 24 道计时门，连续三圈完成后按用时排名。':'W 加速 · S 制动 · A 左转 · D 右转。松开方向键回正，入弯前先减速。车辆互相穿透，撞墙即退赛。';
+  $('tip').textContent=training?'换赛道或车数会重置车队。每圈依次通过 24 道计时门，连续三圈完成后按用时排名。':'W 加速 · S 制动 · A 左转 · D 右转。松开方向键回正，入弯前先减速。玩家参赛时车身可碰撞，撞墙减速。纯 AI 训练保留撞墙淘汰。';
   $('go').textContent=training?'开始训练':'发车';
   say(training?'种子 2026 · 先快进几代，再看领先车如何过弯。':mode==='cup'?'第 1、10、30、50、100 代冠军同场出发。':mode==='versus'?'选一位对手，按 W 发车。':'');
   if(mode==='exam'||edit)extras();
@@ -59,7 +60,7 @@ for(const id of ['join','laps','opponent'])$(id).onchange=()=>{
   const v=$('opponent').value;select(mode);$('opponent').value=v;
 };
 function trainTo(n,then){
-  running=true;target=n;action=then;$('go').textContent='暂停训练';
+  World.hide();running=true;target=n;action=then;$('go').textContent='暂停训练';
   say('本机加速训练中，可随时暂停。');
 }
 $('skip').onclick=()=>trainTo(gen()+10);
@@ -85,7 +86,7 @@ function race(list){
   cars=list.map(({genes,gen},i)=>Object.assign(R.spawn(t,genes),{name:gen?'G'+gen:'AI',color:colors[i]}));
   if(mode==='versus'||$('join').checked){
     player=Object.assign(R.spawn(t),{name:'你',color:'#47f9ff'});
-    cars.push(player);paused=true;show('touch',true);
+    cars.push(player);R.grid(t,cars);paused=true;show('touch',true);
     document.body.classList.add('driving');
   }
   $('go').textContent=paused?'发车':'暂停';
@@ -121,6 +122,7 @@ function step(){
         R.drive(t,c,(keys.has('KeyD')-keys.has('KeyA'))*Math.min(1,11/Math.max(1,c.v)),c.gas,laps());
       }
     }
+    if(player)for(let i=0;i<cars.length;i++)for(let j=0;j<i;j++)R.contact(cars[i],cars[j]);
     if(player&&!player.status&&cars.every(c=>c===player||c.status==='撞墙'||c.status==='超时'))say('对手已退赛，继续挑战个人圈速。');
     if(cars.every(c=>c.status)||player?.status){
       done=true;$('go').textContent='重新发车';
@@ -147,10 +149,15 @@ function telemetry(c){
   ['#61f7db','#999cff'].forEach((col,j)=>Art.stroke(chart,h.map((r,i)=>[i*516/Math.max(1,h.length-1),125-r[j]*30]),col,4));
 }
 const pct=c=>Math.floor(100*(c.peak/t.size-c.lap));
+function chase(track,car,others){
+  if(!World.render(track,car,others))Art.chase(track,car,others);
+}
 function draw(){
-  if(mode==='edit')return drawEditor();
+  if(mode==='edit'){World.hide();return drawEditor()}
   if(!cars.length&&!running&&(mode==='versus'||(mode==='cup'&&$('join').checked))){
-    Art.chase(t,R.spawn(t),[]);
+    const preview=[R.spawn(t),R.spawn(t)];
+    R.grid(t,preview);preview[0].color=colors[0];
+    chase(t,preview[1],[preview[0]]);
     $('hud').textContent=t.name+'　'+laps()+' 圈　追尾视角 · W / A / S / D';
     return;
   }
@@ -158,8 +165,8 @@ function draw(){
   const live=group.filter(c=>!c.status);
   const lead=(live.length?live:group).reduce((a,b)=>a.peak>b.peak?a:b);
   const c=player||lead;
-  if(player)Art.chase(t,c,cars.filter(v=>v!==player&&!v.status));
-  else Art.overhead(t,group,lead);
+  if(player)chase(t,c,cars.filter(v=>v!==player&&!v.status));
+  else {World.hide();Art.overhead(t,group,lead)}
   $('hud').textContent=t.name+'　'+(cars.length?'圈 '+Math.min(laps(),c.lap+1)+' / '+laps()+'　'+(c.ticks/30).toFixed(2)+' s':'第 '+(gen()+1)+' 代　存活 '+live.length+'　最佳 '+(pop.best?.lap||0)+' 圈　'+(target?'目标 '+target+' 代':''));
   if(mode==='train'){
     if(!c.ticks)AI.think(t,c);
@@ -175,6 +182,7 @@ function draw(){
       return (i+1)+' '+v.name+' '+(v.status||'')+' '+v.lap+'圈 '+(v.status==='完赛'?(v.ticks/30).toFixed(2)+'s':pct(v)+'%')+delta+fastest;
     }).join('\n');
     if(player){
+      $('hud').textContent+='　'+Math.round(player.v*3.6)+' km/h';
       $('hud').textContent+='　排名 '+(order.indexOf(player)+1)+'/'+order.length+'　门 '+(player.gates%24)+'/24';
       if(player.times.length)$('hud').textContent+='　上圈 '+player.times.at(-1).toFixed(2)+' s';
     }
@@ -184,6 +192,7 @@ let last=0;
 function frame(now){
   const dt=Math.min(100,now-last);last=now;
   if(comparing){
+    World.hide();
     const end=performance.now()+28;
     while(performance.now()<end&&comparison.rows.length<3)comparison.step();
     const n=comparison.rows.length;
@@ -194,13 +203,15 @@ function frame(now){
   }else if(running||(cars.length&&!done&&!paused)){
     const until=performance.now()+14;
     acc+=dt*.03*(running?+$('speed').value:1);
+    const changed=target||acc>=1;
     while(target||acc>=1){
       if(target&&performance.now()>until)break;
       acc=target?0:acc-1;step();
       if(!running&&(!cars.length||done||paused))break;
     }
-    draw();
+    if(changed)draw();
   }
+  Sound.update(!paused&&!done?player:null);
   requestAnimationFrame(frame);
 }
 

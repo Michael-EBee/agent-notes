@@ -14,7 +14,7 @@
   <script defer src="../assets/ai-game-lab.js?v=4"></script>
   <link rel="stylesheet" href="../assets/race.css?v=4">
   <script defer src="../assets/race-engine.js?v=4"></script>
-  <script defer src="../assets/race.js?v=4"></script>
+  <script defer src="../assets/race.js?v=5"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -29,7 +29,7 @@
     <header class="article-header">
       <div class="note-meta"><span class="tag">交互实验</span><span class="tag tag-violet">迷宫与赛车</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
       <h1>AI 游戏：智能体如何在博弈中学会策略？</h1>
-      <p>从马尔可夫决策过程（MDP）出发，在浏览器里实时运行 Q-Learning 与 SARSA。点击编辑迷宫、调节超参数、单步追踪贝尔曼更新，再到雷达赛道训练一支车队，亲自挑战进化出的冠军。</p>
+      <p>从马尔可夫决策过程（MDP）出发，在浏览器里实时运行 Q-Learning 与 SARSA。点击编辑迷宫、调节超参数、单步追踪贝尔曼更新，再到雷达赛道训练一支车队，观察冠军的进化过程。</p>
       <p><a href="#rl-bench">01　迷宫策略</a>　 /　 <a href="#compare">双算法对照</a>　 /　 <a href="#race">02　雷达赛车 ↘</a>　 /　 <a href="circuit.html">03　夜航环线 ↗</a></p>
       <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>策略学习实验室 · 008</span></div>
     </header>
@@ -240,26 +240,22 @@
     <section id="race" aria-labelledby="race-title">
       <p class="lab-kicker">02 / NEUROEVOLUTION</p>
       <h2 id="race-title">群体神经进化 · 雷达赛车</h2>
-      <p><a href="circuit.html">进入新版独立赛车场 · 夜航环线 ↗</a>　五条闭合赛道、WASD 追尾驾驶、冠军大奖赛与泛化考试。下方保留原版单向赛道实验。</p>
+      <p><a href="circuit.html#versus">进入新版独立赛车场 · 夜航环线 ↗</a>　五条闭合赛道、WASD 追尾驾驶、冠军大奖赛与泛化考试。下方保留原版单向赛道实验。</p>
       <p>从宽阔的 S 弯进入狭窄的连续折弯，最后冲过 V 形急弯。绿车是当前领跑者，金线标出往代最佳路线。试着每次快进 10 代，看看车队在哪个弯卡得最久。</p>
       <div class="race-panel">
         <div class="race-main">
           <div class="race-row" id="race-stats"></div>
-          <canvas id="track" width="1600" height="800" aria-label="雷达赛道，绿色为 AI 领跑车，橙色为玩家"></canvas>
+          <canvas id="track" width="1600" height="800" aria-label="雷达赛道，绿色为 AI 领跑车"></canvas>
           <div class="race-row">
             <button id="run">开始训练</button><button id="skip">快进 10 代</button>
             <select id="pace" aria-label="训练倍速"><option value="1">1×</option><option value="3">3×</option><option value="8">8×</option></select>
-            <button id="duel">挑战冠军</button><button id="edit-road">手绘赛道</button><button id="restore-road">原赛道</button>
+            <button id="edit-road">手绘赛道</button><button id="restore-road">原赛道</button>
           </div>
           <div class="race-row race-events">
             <button id="champions">训练至 30 代并同场竞速</button>
             <button id="exam">陌生赛道考试</button>
           </div>
           <div id="podium" class="race-row" hidden></div>
-          <div class="race-row" id="steer" hidden>
-            <button data-key="ArrowLeft">↶ 左转</button><button data-key="ArrowRight">↷ 右转</button>
-            <button data-key="ArrowDown">减速</button><button data-key="ArrowUp">加速</button>
-          </div>
           <p id="race-info" role="status"></p>
           <div class="race-row race-settings">
             <label>车数 <select id="fleet"><option>24</option><option selected>48</option><option>60</option></select></label>

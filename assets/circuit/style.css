@@ -2,3 +2,12 @@
 a,i,output,h3{color:#55f6dd}a{text-decoration:none}header,main{width:min(1470px,96%);margin:auto}header,nav,.tools,label,#touch{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,label{justify-content:space-between}header{padding:20px 0}strong{font-size:22px}i{font:italic bold 15px monospace;letter-spacing:2px}button,select{cursor:pointer;padding:9px 13px;font:inherit;color:inherit;background:#142237;border:1px solid #30415c;border-radius:6px}button:hover,button.active,#go{background:#60f9dc;color:#082121;border-color:transparent}button:disabled{opacity:.45;cursor:default}nav{margin-bottom:14px}section{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px}#screen,aside,#report:not(:empty){padding:15px;background:#0c1627;border:1px solid #263650;border-radius:12px}canvas{display:block;width:100%}#view{border-radius:6px;background:#060915;outline:none}#hud,#decision,#standings{font:14px/1.8 monospace;color:#a9e9ff;white-space:pre-line}#hud{padding-bottom:8px}#message{margin:12px 0;color:#ffc98d}h3{font-size:14px;border-top:1px solid #324256;padding-top:14px;margin-bottom:5px}label{margin:0 0 12px}input{accent-color:#51ebcd}small{display:block;margin-top:16px;color:#abc1dc}#touch button{flex:1;padding:14px 0;touch-action:none;user-select:none}#touch{margin-top:9px}#report{margin-top:12px}#extra button{margin:4px}#extra select{max-width:100%}[hidden]{display:none!important}
 @media(max-width:900px){section{grid-template-columns:minmax(0,1fr)}header{padding:10px 0}strong{font-size:17px}i{display:none}#screen,aside{padding:9px}button,select{font-size:13px;padding:8px}nav,.tools{gap:5px}#training canvas{max-width:350px;margin:auto}#hud{font-size:12px}}
 @media(max-height:600px) and (orientation:landscape){body.driving header,body.driving nav{display:none}body.driving section{display:block}body.driving #view{height:70vh;object-fit:contain}body.driving #screen{padding:2px}body.driving #touch{margin:0}body.driving #message{margin:3px}}
+#world{aspect-ratio:5/3;border-radius:6px}
+#radio{margin-top:18px;padding-top:12px;border-top:1px solid #38465d}
+#song{width:100%;margin-bottom:9px}
+#radio a{display:inline-block;margin-bottom:10px}
+#radio input{width:105px}
+@media(max-height:600px) and (orientation:landscape){body.driving #world{height:70vh;object-fit:contain}}
+#stage{position:relative}#mini{position:absolute;bottom:4%;left:2%;width:18%;background:#08162399;border-radius:8px;pointer-events:none}
+#radio{min-width:0}aside{min-width:0}
+@media(max-width:620px){#mini{width:23%}}
