@@ -23,6 +23,10 @@
 
 迷宫对照和赛车实验可分别从 `posts/ai-game.html#compare` 和 `posts/ai-game.html#race` 进入。赛车竞速和考试在训练不足 30 代时会自动补足。考试固定冠军参数，先复跑训练赛道，再测三条对照路线和一条随机山路。用 Node.js 运行 `node --test tests/maze.test.js tests/race.test.js` 可复查引擎结果。
 
+## 夜航环线
+
+独立页面 `posts/circuit.html#versus` 支持 WASD 驾驶，`#train`、`#cup`、`#exam`、`#edit` 分别进入训练、大奖赛、泛化考试和编辑器。默认雾岭车队加载种子 2026、48 辆车、变异率 14% 的五代冠军参数。进入训练后用本机车队。运行 `node --test tests/circuit.test.js` 可重新训练并核实冠军权重。自定义赛道与训练进度只保留在当前页面。
+
 ## 本地查看
 
 在这个目录运行：

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夜航环线 · EBee Racing Lab</title>
+<link rel="stylesheet" href="../assets/circuit/style.css">
+<header><a href="ai-game.html#race">← EBee / 实验室</a><strong>夜航环线 <i>NEON CIRCUIT</i></strong><button id="full">全屏</button></header>
+<main>
+<nav><button data-mode="train">群体训练</button><button data-mode="cup">冠军大奖赛</button><button data-mode="versus">人机竞速</button><button data-mode="exam">泛化考试</button><button data-mode="edit">赛道编辑</button></nav>
+<section>
+<div id="screen">
+<div id="hud"></div>
+<canvas id="view" width="1200" height="720" aria-label="环形赛车场"></canvas>
+<div id="touch" hidden><button data-key="KeyA">A 左转</button><button data-key="KeyD">D 右转</button><button data-key="KeyS">S 刹车</button><button data-key="KeyW">W 加速</button></div>
+<div id="message" role="status"></div>
+<div class="tools"><button id="go"></button><button id="skip">快进 10 代</button><button id="reset">重置训练</button><select id="speed" aria-label="倍速"><option>1</option><option>3</option><option>8</option></select><span id="units">倍速</span></div>
+</div>
+<aside>
+<label>赛道<select id="map"></select></label>
+<div id="training">
+<label>种群<select id="count"><option>24</option><option selected>48</option><option>60</option></select></label>
+<label>变异率 <output id="rate"></output><input type="range" id="mutation" min="2" max="45" value="14"></label>
+<h3>领先车辆 / 12 → 12 → 8 → 2</h3>
+<canvas id="net" width="520" height="250"></canvas>
+<div id="decision"></div>
+<h3>每代成绩 · 最佳 / 平均</h3><canvas id="chart" width="520" height="130"></canvas>
+</div>
+<div id="races" hidden>
+<label>比赛圈数<select id="laps"><option>1</option><option selected>3</option><option>5</option></select></label>
+<label id="joinRow">玩家参赛<input type="checkbox" id="join" checked></label>
+<label id="rival">对手<select id="opponent"></select></label>
+<div id="standings"></div>
+</div>
+<div id="extra"></div>
+<small id="tip"></small>
+</aside>
+</section>
+<div id="report"></div>
+</main>
+<script src="../assets/circuit/core.js"></script>
+<script src="../assets/circuit/ai.js"></script>
+<script src="../assets/circuit/draw.js"></script>
+<script src="../assets/circuit/champions.js"></script>
+<script src="../assets/circuit/app.js"></script>
+</html>
