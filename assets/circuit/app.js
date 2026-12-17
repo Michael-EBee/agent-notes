@@ -47,7 +47,7 @@ function select(next){
   $('extra').replaceChildren();
   $('view').style.touchAction=edit?'none':'auto';
   $('opponent').replaceChildren(new Option('历史最佳','best'),...archive().map(({gen},i)=>new Option('第 '+gen+' 代',i)));
-  $('tip').textContent=training?'换赛道或车数会重置车队。每圈依次通过 24 道计时门，连续三圈完成后按用时排名。':'W 加速 · S 制动 · A 左转 · D 右转。松开方向键回正，入弯前先减速。玩家参赛时车身可碰撞，撞墙减速。纯 AI 训练保留撞墙淘汰。';
+  $('tip').textContent=training?'换赛道或车数会重置车队。每圈依次通过 24 道计时门，连续三圈完成后按用时排名。':'W 加速 · S 制动 / 停车后倒车 · A 左转 · D 右转。松开方向键回正，入弯前先减速。玩家参赛时车身可碰撞，擦墙可滑行，正撞后按 S 倒车脱困。纯 AI 训练保留撞墙淘汰。';
   $('go').textContent=training?'开始训练':'发车';
   say(training?'种子 2026 · 先快进几代，再看领先车如何过弯。':mode==='cup'?'第 1、10、30、50、100 代冠军同场出发。':mode==='versus'?'选一位对手，按 W 发车。':'');
   if(mode==='exam'||edit)extras();
@@ -123,6 +123,7 @@ function step(){
       }
     }
     if(player)for(let i=0;i<cars.length;i++)for(let j=0;j<i;j++)R.contact(cars[i],cars[j]);
+    if(player&&player.impact===player.ticks)say('碰撞减速 · 松开油门，必要时按住 S 倒车转向。');
     if(player&&!player.status&&cars.every(c=>c===player||c.status==='撞墙'||c.status==='超时'))say('对手已退赛，继续挑战个人圈速。');
     if(cars.every(c=>c.status)||player?.status){
       done=true;$('go').textContent='重新发车';
@@ -182,7 +183,7 @@ function draw(){
       return (i+1)+' '+v.name+' '+(v.status||'')+' '+v.lap+'圈 '+(v.status==='完赛'?(v.ticks/30).toFixed(2)+'s':pct(v)+'%')+delta+fastest;
     }).join('\n');
     if(player){
-      $('hud').textContent+='　'+Math.round(player.v*3.6)+' km/h';
+      $('hud').textContent+='　'+(player.v<0?'R ':'')+Math.round(Math.hypot(player.v,player.slip)*3.6)+' km/h';
       $('hud').textContent+='　排名 '+(order.indexOf(player)+1)+'/'+order.length+'　门 '+(player.gates%24)+'/24';
       if(player.times.length)$('hud').textContent+='　上圈 '+player.times.at(-1).toFixed(2)+' s';
     }

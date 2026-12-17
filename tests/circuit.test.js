@@ -72,3 +72,24 @@ test('oriented car bodies separate and transfer speed on rear contact',()=>{
   assert.ok(R.contact(a,b));
   assert.ok(b.v>0&&a.v<20&&Math.hypot(a.x-b.x,a.y-b.y)>4.39);
 });
+
+test('glancing impacts retain forward momentum; head-on impacts rebound without snapping heading',()=>{
+  const t=R.track(R.layouts[2]);
+  function hit(angle){
+    const c=R.spawn(t),p=t.at(0);
+    c.racing=true;c.v=24;c.angle+=angle;
+    const offset=t.w-2.2*Math.sin(angle)-Math.cos(angle)-.02;
+    c.x+=offset*p.nx;c.y+=offset*p.ny;
+    const before=c.angle;
+    R.drive(t,c,0,0);
+    assert.ok(c.impact);
+    assert.ok(Math.abs(c.angle-before)<.08);
+    assert.ok(!c.status);
+    return c;
+  }
+  assert.ok(hit(.15).v>20);
+  const direct=hit(Math.PI/2);
+  assert.ok(direct.v<0);
+  for(let i=0;i<12;i++)R.drive(t,direct,1,-1);
+  assert.ok(direct.v<0&&direct.yaw<0);
+});

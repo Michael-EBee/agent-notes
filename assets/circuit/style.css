@@ -5,7 +5,11 @@ a,i,output,h3{color:#55f6dd}a{text-decoration:none}header,main{width:min(1470px,
 #world{aspect-ratio:5/3;border-radius:6px}
 #radio{margin-top:18px;padding-top:12px;border-top:1px solid #38465d}
 #song{width:100%;margin-bottom:9px}
-#radio a{display:inline-block;margin-bottom:10px}
+#transport{display:flex;gap:5px;margin-bottom:12px}
+#transport button{flex:1;padding:7px 3px}
+#radio button{font-size:13px;padding:8px}
+#music-toggle{color:#55f6dd}
+#music-info{overflow-wrap:anywhere;color:#84ecca}
 #radio input{width:105px}
 @media(max-height:600px) and (orientation:landscape){body.driving #world{height:70vh;object-fit:contain}}
 #stage{position:relative}#mini{position:absolute;bottom:4%;left:2%;width:18%;background:#08162399;border-radius:8px;pointer-events:none}

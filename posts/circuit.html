@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>夜航环线 · EBee Racing Lab</title>
-<link rel="stylesheet" href="../assets/circuit/style.css?v=2">
+<link rel="stylesheet" href="../assets/circuit/style.css?v=4">
 <header><a href="ai-game.html#race">← EBee / 实验室</a><strong>夜航环线 <i>NEON CIRCUIT</i></strong><button id="full">全屏</button></header>
 <main>
 <nav><button data-mode="train">群体训练</button><button data-mode="cup">冠军大奖赛</button><button data-mode="versus">人机竞速</button><button data-mode="exam">泛化考试</button><button data-mode="edit">赛道编辑</button></nav>
@@ -12,7 +12,7 @@
 <div id="hud"></div>
 <div id="stage" hidden><canvas id="world" aria-label="3D 追尾视角"></canvas><canvas id="mini" width="300" height="220" aria-label="车辆位置"></canvas></div>
 <canvas id="view" width="1200" height="720" aria-label="环形赛车场"></canvas>
-<div id="touch" hidden><button data-key="KeyA">A 左转</button><button data-key="KeyD">D 右转</button><button data-key="KeyS">S 刹车</button><button data-key="KeyW">W 加速</button></div>
+<div id="touch" hidden><button data-key="KeyA">A 左转</button><button data-key="KeyD">D 右转</button><button data-key="KeyS">S 刹车/倒车</button><button data-key="KeyW">W 加速</button></div>
 <div id="message" role="status"></div>
 <div class="tools"><button id="go"></button><button id="skip">快进 10 代</button><button id="reset">重置训练</button><select id="speed" aria-label="倍速"><option>1</option><option>3</option><option>8</option></select><span id="units">倍速</span></div>
 </div>
@@ -37,20 +37,26 @@
 <small id="tip"></small>
 <div id="radio">
 <label>驾驶音量<input type="range" id="volume" min="0" max="100" value="32"></label>
-<label for="song">夜航电台 · QQ 音乐</label>
+<label for="song">夜航电台 <span id="track-count"></span></label>
 <select id="song"></select>
-<a target="_blank" rel="noopener noreferrer" id="listen">在 QQ 音乐播放 ↗</a>
-<small>选曲后在新标签页播放，返回这里按 W 继续。播放权限由 QQ 音乐决定。</small>
+<div id="transport"><button id="prev">上一首</button><button id="music-toggle">播放</button><button id="next">下一首</button></div>
+<label>音乐音量<input type="range" id="music-volume" value="48" min="0" max="100"></label>
+<button id="pick">导入本机歌曲</button>
+<input hidden type="file" multiple accept="audio/*,.mp3" id="files">
+<button id="station" hidden>回到内置电台</button>
+<small id="music-info" role="status"></small>
+<small>按 [ / ] 切歌。导入的文件仅在本页播放，不会上传，刷新后需重新选择。</small>
 </div>
 </aside>
 </section>
 <div id="report"></div>
 </main>
-<script src="../assets/circuit/core.js?v=2"></script>
+<script src="../assets/circuit/core.js?v=4"></script>
 <script src="../assets/circuit/ai.js"></script>
 <script src="../assets/circuit/draw.js"></script>
 <script src="../assets/circuit/champions.js"></script>
 <script src="../assets/circuit/world.js"></script>
-<script src="../assets/circuit/sound.js"></script>
-<script src="../assets/circuit/app.js?v=2"></script>
+<script src="../assets/circuit/radio.js"></script>
+<script src="../assets/circuit/sound.js?v=4"></script>
+<script src="../assets/circuit/app.js?v=4"></script>
 </html>

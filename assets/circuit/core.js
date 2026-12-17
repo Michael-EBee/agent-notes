@@ -49,17 +49,40 @@ const Circuit = (() => {
   }
   function spawn(t,genes=null) {
     const {x,y,angle}=t.at(0);
-    return {x,y,angle,genes,v:0,turn:0,yaw:0,index:0,peak:0,gates:0,lap:0,ticks:0,last:0,splits:[0],stall:0,
+    return {x,y,angle,genes,v:0,turn:0,yaw:0,slip:0,spin:0,index:0,peak:0,gates:0,lap:0,ticks:0,last:0,splits:[0],stall:0,
       times:[],trail:[],status:'',rays:new Float32Array(9),input:new Float32Array(12),h:new Float32Array(12),z:new Float32Array(8)};
+  }
+  function wall(c,p,delta,side,depth){
+    // Resolve only the overlap. Project velocity onto the wall and its normal.
+    c.x-=side*depth*p.nx;
+    c.y-=side*depth*p.ny;
+    const s=sin(delta),d=cos(delta);
+    const normal=c.v*s+c.slip*d;
+    if(normal*side<=0)return;
+    const tangent=c.v*d-c.slip*s;
+    const friction=min(abs(tangent),.16*abs(normal)+.05);
+    const slide=tangent-Math.sign(tangent)*friction;
+    const bounce=-normal*(abs(normal)>3?.22:0);
+    c.v=slide*d+bounce*s;
+    c.slip=bounce*d-slide*s;
+    c.spin=clamp(c.spin-.16*normal*d,-1.5,1.5);
+    if(abs(normal)>2&&(!c.impact||c.ticks-c.impact>6))c.impact=c.ticks;
   }
   function drive(t,c,steer,gas,laps=3){
     if(c.status) return;
     c.ticks++;
     c.turn+=.32*(clamp(steer,-1,1)-c.turn);
-    c.v=clamp(c.v+(gas*(gas<0?23:11)-.55-.0038*c.v*c.v)/30,0,48);
-    const limit=16/max(1,c.v);
+    if(c.racing&&c.v<=0){
+      const accel=gas<0&&!c.genes?-5:gas>0?15:3;
+      c.v=clamp(c.v+accel/30,-9,gas>0?48:0);
+    }else c.v=clamp(c.v+(gas*(gas<0?23:11)-.55-.0038*c.v*c.v)/30,0,48);
+    const limit=16/max(1,abs(c.v));
     c.yaw=clamp(c.v*Math.tan(c.turn*.26)/3,-limit,limit);
-    c.angle+=c.yaw/30;
+    c.angle+=(c.yaw+c.spin)/30;
+    if(c.racing){
+      c.x-=sin(c.angle)*c.slip/30;c.y+=cos(c.angle)*c.slip/30;
+      c.slip*=.86;c.spin*=.86;
+    }
     c.x+=cos(c.angle)*c.v/30; c.y+=sin(c.angle)*c.v/30;
     let closest=c.index, d=Infinity;
     for(let j=c.index-2;j<=c.index+2;j++){
@@ -74,19 +97,18 @@ const Circuit = (() => {
     const over=abs(lateral)+2.2*abs(sin(delta))+abs(cos(delta))-t.w;
     if(over>0){
       if(!c.racing)c.status='撞墙';
-      else{
-        const side=Math.sign(lateral);
-        c.x-=side*(over+.36)*p.nx;c.y-=side*(over+.36)*p.ny;
-        c.angle=p.angle-side*.16;c.turn=0;c.impact=c.ticks;c.v*=.42;
-      }
+      else wall(c,p,delta,Math.sign(lateral),over);
     }
     if(c.ticks%5===0)c.trail.push([c.x,c.y]);
     if(c.status)return;
     if(position>c.peak+.01){c.peak=position;c.stall=0;}else c.stall++;
     if(!c.racing&&(c.stall>150 || c.ticks-c.last>3600))c.status='超时';
-    if(c.racing&&c.genes&&c.stall>150){c.angle=p.angle;c.v=8;c.stall=0}
+    if(c.racing&&c.genes&&c.stall>90){
+      c.spin=clamp(-atan2(sin(delta),cos(delta))*2,-1.6,1.6);
+      c.v=min(6,c.v+.4);
+    }
     // Unwrapped nearest segment + sequential gates prevent finish-line farming.
-    if(position>=(c.gates+1)*t.size/24 && cos(delta)>0){
+    if(position>=(c.gates+1)*t.size/24 && cos(delta)>0 && (!c.racing||c.v>0)){
       c.gates++;c.splits.push(c.ticks);
       if(c.gates%24===0){
         c.times.push((c.ticks-c.last)/30); c.last=c.ticks;
