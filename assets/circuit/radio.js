@@ -38,7 +38,7 @@
     }
     try{
       localStorage.setItem(key,JSON.stringify({id:library.id,index:library.index,time:library.time,
-        builtin:list===tracks,volume:volume.value}));
+        builtin:list===tracks,volume:volume.value,order:library.order}));
     }catch{status('浏览器未允许保存播放进度。')}
   }
   window.addEventListener('pagehide',remember);
@@ -113,11 +113,28 @@
     if(bus){bus.disconnect();bus=null}
     if(url){audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);url=null}
     position=offset;step=0;index=(i+list.length)%list.length;
-    songs.selectedIndex=index;
-    get('track-count').textContent=(index+1)+' / '+list.length;
+    syncSelection();
     if(start)play();
     else info(list===tracks?'点击播放，收听内置原创电子乐。':'点击播放继续收听 · '+list[index].name);
   }
+  function syncSelection(){
+    songs.selectedIndex=index;
+    get('order').hidden=list===tracks;
+    get('up').disabled=index===0;
+    get('down').disabled=index===list.length-1;
+    get('track-count').textContent=(index+1)+' / '+list.length;
+  }
+  function move(delta){
+    const dest=index+delta;
+    if(list===tracks||!list[dest])return;
+    const order=library.order??=list.map((_,i)=>i);
+    for(const a of [order,list])[a[index],a[dest]]=[a[dest],a[index]];
+    index=dest;
+    songs.replaceChildren(...list.map((s,i)=>new Option(s.name,i)));
+    syncSelection();remember();
+  }
+  get('up').onclick=()=>move(-1);
+  get('down').onclick=()=>move(1);
   function change(delta){select(index+delta,true);remember()}
   function load(items,start=false){
     list=items;
@@ -175,8 +192,13 @@
     try{state=JSON.parse(localStorage.getItem(key))}catch{}
     if(state?.id!==saved.id)state={index:0,time:0};
     library={...saved,index:state.index,time:state.time};
+    const order=state.order;
+    if(Array.isArray(order)&&order.length===saved.items.length&&new Set(order).size===order.length&&order.every(i=>Number.isInteger(i)&&saved.items[i])){
+      library.order=order;
+      library.items=order.map(i=>saved.items[i]);
+    }
     if(state.volume!=null)volume.value=state.volume;
-    load(state.builtin?tracks:saved.items);
+    load(state.builtin?tracks:library.items);
     status('已恢复本机歌单 · '+saved.items.length+' 首');
   }).catch(()=>status('无法读取本机歌单，请检查浏览器存储权限。'));
 })();

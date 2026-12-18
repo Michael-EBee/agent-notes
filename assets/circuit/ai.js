@@ -28,13 +28,14 @@ const AI = ((R)=>{
     R.drive(t,c,c.steer,c.gas,laps);
   }
   function score(t,c,laps){
-    return c.status==='完赛'?laps+1-c.ticks/(3601*laps):Math.min(laps-.001,c.peak/t.size);
+    return c.status==='完赛'?laps+1-c.ticks/(3601*t.scale*laps):Math.min(laps-.001,c.peak/t.size);
   }
   const marks=[1,10,30,50,100];
   class Population{
-    constructor(t,size=48,seed=2026){
+    constructor(t,size=48,seed=2026,model=0){
+      this.model=model;
       this.rand=R.rng(seed);this.history=[];this.archive=[];this.t=t;
-      this.cars=Array.from({length:size},()=>R.spawn(t,Float32Array.from({length:278},()=>this.rand()*1.2-.6)));
+      this.cars=Array.from({length:size},()=>R.spawn(t,Float32Array.from({length:278},()=>this.rand()*1.2-.6),model));
     }
     step(rate=.14){
       const t=this.t;
@@ -47,13 +48,13 @@ const AI = ((R)=>{
       this.best=top;
       const parent=()=>ranked[Math.floor(this.rand()*5)].genes;
       this.cars=ranked.map((c,i)=>{
-        if(i<3)return R.spawn(t,c.genes);
+        if(i<3)return R.spawn(t,c.genes,this.model);
         const a=parent(),b=parent(),g=a.slice(),scale=.06+.48*this.rand();
         for(let j=0;j<g.length;j++){
           if(i%3===0&&this.rand()<.1)g[j]=b[j];
           if(this.rand()<rate)g[j]+=(this.rand()*2-1)*scale;
         }
-        return R.spawn(t,g);
+        return R.spawn(t,g,this.model);
       });
     }
   }
@@ -74,11 +75,12 @@ function circuitBench(R,engine){
   const exams=[0,1,2,4].map((i,j)=>variation(R.layouts[i],900+j));
   // All training strategies get the same initial genomes and generation budget.
   class Comparison{
-    constructor(base,count,rate){
+    constructor(base,count,rate,model=0){
+      this.model=model;
       this.rate=rate;this.base=base;this.rows=[];this.count=count;this.next();
     }
     next(){
-      this.pop=new engine.Population(this.base,this.count);
+      this.pop=new engine.Population(this.base,this.count,2026,this.model);
       this.pool=[this.base,R.track(R.layouts[0]),R.track(R.layouts[1])];
     }
     step(){
@@ -88,7 +90,7 @@ function circuitBench(R,engine){
       if(n===59){
         const genes=p.best.genes;
         const results=exams.map(t=>{
-          const c=R.spawn(t,genes);
+          const c=R.spawn(t,genes,this.model);
           while(!c.status)engine.tick(t,c,1);
           return c;
         });
@@ -98,7 +100,7 @@ function circuitBench(R,engine){
       }
       if(i){
         p.t=i===1?this.pool[(n+1)%3]:variation(R.layouts[2],100+n);
-        p.cars=p.cars.map(c=>R.spawn(p.t,c.genes));
+        p.cars=p.cars.map(c=>R.spawn(p.t,c.genes,this.model));
         p.best=null;
       }
     }

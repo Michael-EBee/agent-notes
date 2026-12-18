@@ -34,13 +34,16 @@ const Sound=(()=>{
     set(out.gain,c?+vol.value/100:0);
     if(c){
       const throttle=Math.max(0,c.gas||0),v=Math.hypot(c.v,c.slip);
-      const gear=Math.min(5,Math.floor(v/9));
-      const hz=42+v*12/(1+gear*.52)+throttle*18;
+      const [pitch,step,harmonic]=[[42,9,12],[62,13,15],[77,14,21],[68,12,17],[49,14,13],[34,16,10]][c.model];
+      const gear=Math.min(c.model?6:5,Math.floor(v/step));
+      const hz=pitch+v*harmonic/(1+gear*.52)+throttle*18;
+      if(c.model)tones[1].ratio=[2,2.01,2.99,2.5,1.51,1.49][c.model];
+      else tones[1].ratio=2.012;
       for(const {o,ratio} of tones)set(o.frequency,hz*ratio);
       set(filter.frequency,300+hz*(2+throttle*5));
       set(engine.gain,.24+.55*throttle+v*.007);
       set(road.gain,v*.009);
-      set(brake.gain,Math.min(1,v/14)*((c.gas<0?.65:0)+Math.abs(c.turn*c.yaw)*.28));
+      set(brake.gain,Math.min(1,v/14)*((c.gas<0?.65:0)+Math.abs(c.turn*c.yaw)*.28+Math.min(.65,Math.abs(c.slip)*.09)));
       if(c.impact&&(last!==c||hit!==c.impact)){
         hit=c.impact;bump.gain.cancelScheduledValues(time);bump.gain.setValueAtTime(2.5,time);
         bump.gain.exponentialRampToValueAtTime(.001,time+.27);

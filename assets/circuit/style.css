@@ -12,6 +12,9 @@ a,i,output,h3{color:#55f6dd}a{text-decoration:none}header,main{width:min(1470px,
 #music-info{overflow-wrap:anywhere;color:#84ecca}
 #radio input{width:105px}
 @media(max-height:600px) and (orientation:landscape){body.driving #world{height:70vh;object-fit:contain}}
+#angles{margin-top:10px}#world.orbit{touch-action:none;cursor:grab}
+#stats{font:14px/2 monospace;color:#bbe6fa}#stats div{display:grid;grid-template-columns:1.3fr 1fr 1fr;border-bottom:1px solid #27364a}
+#stats b{color:#55f6dd}#stats span,#stats b{text-align:right}#car,#compare{max-width:78%}
 #stage{position:relative}#mini{position:absolute;bottom:4%;left:2%;width:18%;background:#08162399;border-radius:8px;pointer-events:none}
 #radio{min-width:0}aside{min-width:0}
 @media(max-width:620px){#mini{width:23%}}

@@ -21,6 +21,34 @@ test('wall, idle and driving backwards across the start never score a lap',()=>{
   }
 });
 const A=require('../assets/circuit/ai');
+test('model archives reproduce from their training seeds and complete three laps',()=>{
+  const archive=require('../assets/circuit/drivers'),t=R.track(R.layouts[2]);
+  for(let id=1;id<R.specs.length;id++){
+    const pop=new A.Population(t,48,[3,5].includes(id)?2027:2026,id);
+    while(pop.history.length<100)pop.step();
+    assert.deepEqual(pop.archive.map(({gen,genes})=>({gen,genes:Array.from(genes)})),archive[id]);
+    assert.equal(pop.best.lap,3);
+    const c=R.spawn(t,archive[id].at(-1).genes,id);
+    R.grid(t,[c,R.spawn(t,null,id)]);
+    while(!c.status&&c.ticks<12000)A.tick(t,c,3);
+    assert.equal(c.lap,3);
+  }
+});
+test('six models have distinct launches, finish the reference lap and fit the grid',()=>{
+  for(const layout of R.layouts){
+    const t=R.track(layout),cars=R.specs.map((_,i)=>R.spawn(t,null,i));
+    R.grid(t,cars);
+    const times=new Set();
+    cars.forEach((car,i)=>{
+      for(const other of cars.slice(0,i))assert.equal(R.contact(car,other),false);
+      const [launch,high,brake,quarter,g,lap]=R.measure(t,i);
+      assert.ok(brake>0&&quarter>launch&&g>0&&lap>0);
+      assert.equal(!!high,i!==0);times.add(launch);
+    });
+    assert.equal(times.size,6);
+  }
+});
+
 test('sensor-only evolution improves and champions reproduce their races',()=>{
   const t=R.track(R.layouts[2]),pop=new A.Population(t);
   while(pop.history.length<100)pop.step();

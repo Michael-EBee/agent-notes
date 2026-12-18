@@ -148,9 +148,9 @@ const Art=(()=>{
     }
     car(ctx,600,614,1.05,'#38e2fb',c.gas<0);
     ctx.textAlign='right';ctx.font='italic bold 56px monospace';ctx.fillStyle='white';ctx.fillText(Math.round(c.v*3.6)+' km/h',1160,675);
-    ctx.save();ctx.translate(20,510);ctx.scale(.44,.44);
+    ctx.save();ctx.translate(20,510);ctx.scale(.44/t.scale,.44/t.scale);
     stroke(ctx,t.path.map(p=>[p.x,p.y]),'#bdd1fe',8);
-    for(const o of [...others,c]){ctx.fillStyle=o===c?cyan:o.color;ctx.beginPath();ctx.arc(o.x,o.y,13,0,7);ctx.fill()}
+    for(const o of [...others,c]){ctx.fillStyle=o===c?cyan:o.color;ctx.beginPath();ctx.arc(o.x,o.y,13*t.scale,0,7);ctx.fill()}
     ctx.restore();
   }
   function absAngle(a){return Math.abs(atan2(sin(a),cos(a)))}
@@ -159,6 +159,7 @@ const Art=(()=>{
     ctx.save();ctx.translate(128,7);ctx.scale(1.85,1.85);
     for(let i=-70;i<600;i+=20)stroke(ctx,[[i,0],[i,390]],'#142440',.6);
     for(let i=0;i<400;i+=20)stroke(ctx,[[-70,i],[600,i]],'#142440',.6);
+    ctx.scale(1/t.scale,1/t.scale);
     const path=[...t.path,t.path[0]].map(p=>[p.x,p.y]);
     ctx.lineJoin='round';ctx.shadowBlur=18;ctx.shadowColor='#007dbb';
     stroke(ctx,path,'#56dce9',2*t.w+2);ctx.shadowBlur=0;
@@ -168,16 +169,16 @@ const Art=(()=>{
       const p=t.at(Math.round(t.size*j/24));
       stroke(ctx,[-1,1].map(d=>[p.x+p.nx*d*t.w,p.y+p.ny*d*t.w]),j?'#56b5ce77':'white',j?1:3);
     }
-    if(points)for(const [x,y] of points){ctx.fillStyle=pink;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()}
+    if(points)for(const [x,y] of points){ctx.fillStyle=pink;ctx.beginPath();ctx.arc(x*t.scale,y*t.scale,5*t.scale,0,7);ctx.fill()}
     for(const c of cars){
       if(c===lead||c.color)stroke(ctx,c.trail,c.color||cyan,1.4);
-      ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);
+      ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.angle);ctx.scale(t.scale,t.scale);
       ctx.fillStyle=c.status==='撞墙'?pink:c.color||blue;
       ctx.fillRect(-3,-1.7,6,3.4);ctx.restore();
     }
     if(lead){
       AI.angles.forEach((v,i)=>stroke(ctx,[[lead.x,lead.y],[lead.x+cos(lead.angle+v)*lead.rays[i],lead.y+sin(lead.angle+v)*lead.rays[i]]],'#63ffdb99',.8));
-      ctx.fillStyle=cyan;ctx.beginPath();ctx.arc(lead.x,lead.y,4,0,7);ctx.fill();
+      ctx.fillStyle=cyan;ctx.beginPath();ctx.arc(lead.x,lead.y,4*t.scale,0,7);ctx.fill();
     }
     ctx.restore();
   }
