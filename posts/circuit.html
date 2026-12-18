@@ -44,8 +44,10 @@
 <button id="pick">导入本机歌曲</button>
 <input hidden type="file" multiple accept="audio/*,.mp3" id="files">
 <button id="station" hidden>回到内置电台</button>
+<button id="forget" hidden>清除本机歌单</button>
+<small id="save-info" role="status"></small>
 <small id="music-info" role="status"></small>
-<small>按 [ / ] 切歌。导入的文件仅在本页播放，不会上传，刷新后需重新选择。</small>
+<small>按 [ / ] 切歌。歌曲仅保存在此浏览器，不上传。重新导入会替换歌单，清除网站数据会删除记录。</small>
 </div>
 </aside>
 </section>
@@ -56,7 +58,7 @@
 <script src="../assets/circuit/draw.js"></script>
 <script src="../assets/circuit/champions.js"></script>
 <script src="../assets/circuit/world.js"></script>
-<script src="../assets/circuit/radio.js"></script>
+<script src="../assets/circuit/radio.js?v=2"></script>
 <script src="../assets/circuit/sound.js?v=4"></script>
 <script src="../assets/circuit/app.js?v=4"></script>
 </html>

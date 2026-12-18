@@ -1,4 +1,4 @@
-.circuit-entry, #race .circuit-entry {
+#race .circuit-entry {
   display: flex;
   position: relative;
   isolation: isolate;
@@ -60,30 +60,14 @@
 @media (prefers-reduced-motion:no-preference) {
   .circuit-entry:is(:hover,:focus-visible)::before { transform: scale(1.035); }
 }
-.circuit-entry.compact {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 28px;
-  margin-bottom: 26px;
-}
-.compact.circuit-entry::before {
-  inset: 0 20% 0 33%;
-  background-image: linear-gradient(90deg,#091123,transparent 38%,transparent 65%,#091123),
-                    url("cover.webp");
-  background-position: center 72%;
-}
-.compact .circuit-copy { gap: 3px; }
-.compact .circuit-copy strong { font-size: 30px; }
-.compact .circuit-desc { display: none; }
 @media (max-width: 820px) {
   .circuit-desc { max-width: 14em; }
   .circuit-entry::before { inset-inline-start: 20%; }
 }
 @media (max-width: 600px) {
-  .circuit-entry, #race .circuit-entry { padding: 18px; gap: 12px; margin-bottom: 26px; }
-  .circuit-entry:not(.compact) { min-height: 240px; justify-content: space-between; }
-  .circuit-entry:not(.compact)::before {
+  #race .circuit-entry { padding: 18px; gap: 12px; margin-bottom: 26px; }
+  #race .circuit-entry { min-height: 240px; justify-content: space-between; }
+  #race .circuit-entry::before {
     inset: 0;
     background: linear-gradient(135deg,#080f22 0%,#080f2299 32%,transparent 65%),
                 url("cover.webp") 64% bottom / cover;
@@ -93,13 +77,4 @@
   .circuit-label::before { width: 22px; height: 10px; }
   .circuit-desc { display: none; }
   .circuit-play { padding: 12px 14px; font-size: 14px; gap: 8px; }
-  .circuit-entry.compact { padding: 14px; }
-  .compact.circuit-entry::before { inset: 0 20% 0 18%; background-position: center, 70% 70%; }
-  .compact .circuit-copy strong { font-size: 23px; }
-  .compact .circuit-label { letter-spacing: .1em; }
-  .compact .circuit-play { padding: 10px; }
-  .lab { padding-top: 18px; }
-  .lab .back-link { margin-bottom: 14px; }
-  .lab .article-header > p { margin-bottom: 12px; }
-  .lab > .article-header { padding-bottom: 14px; margin-bottom: 16px; }
 }
