@@ -19,7 +19,7 @@ button:disabled { cursor: wait; opacity: .65; }
 svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .symbols, [hidden], .title, .play, .overlay, .touch, [data-mode="play"] .back, [data-mode="film"] .back, [data-mode="film"] nav, .film { display: none !important; }
 [data-mode="film"] .film, [data-mode="title"] .title, [data-mode="play"] .hud { display: block !important; }
-[data-mode="play"] nav .play, [data-mode="paused"] .paused, [data-mode="won"] .won, [data-mode="map"] .map { display: flex !important; }
+[data-mode="play"] nav .play, [data-mode="paused"] .paused, [data-mode="won"] .won, [data-mode="map"] .map, [data-mode="chapters"] .chapters { display: flex !important; }
 #world, .shade, .hud, .overlay { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
 #world { display: block; }
 .shade, .hud { pointer-events: none; }
@@ -73,6 +73,10 @@ p { font-size: clamp(14px, 1.1vw, 18px); color: #e2e3d9; line-height: 2.05; lett
 .primary::before { left: 24px; width: 8px; height: 8px; outline: 1px solid var(--gold); outline-offset: 3px; }
 .primary:hover { color: #fff5cf; background: #a67f4170; }
 #premise { max-width: 87vw; }
+.start-options, .chapter-actions { display: flex; align-items: baseline; gap: clamp(15px,3vw,36px); }
+#selectTitle { display: inline-flex; align-items: center; gap: 10px; padding: 10px 0; letter-spacing: .12em; }
+#selectTitle svg, #selectWon, #selectPaused { color: var(--gold); }
+#selectTitle svg { width: 19px; height: 19px; }
 #threat {
   position: absolute; top: calc(max(21px,3.5vh) + 55px); left: 50%; transform: translateX(-50%);
   font-size: 13px; padding: 3px 18px; letter-spacing: .08em; white-space: nowrap;
@@ -107,6 +111,26 @@ kbd {
 }
 h2 { font-size: clamp(34px,4vw,62px); }
 .overlay button:not(.primary), .overlay a { margin-top: 22px; letter-spacing: .12em; }
+[data-mode="chapters"] .back, [data-mode="chapters"] nav { display: none; }
+.chapters { padding: 18px; background: #071116d9; }
+.chapters h2 { margin: 8px 0 clamp(16px,4vh,42px); }
+#chapterList { width: min(540px,100%); border-top: 1px solid #dbbe8159; }
+#chapterList button {
+  display: flex; align-items: center; gap: clamp(10px,3vw,25px); width: 100%; margin: 0;
+  padding: 0 clamp(8px,2vw,20px); min-height: clamp(60px,9vh,86px); border-bottom: 1px solid #dbbe8140;
+}
+#chapterList button:hover, #chapterList button:focus-visible {
+  background: linear-gradient(90deg,transparent,#e2c18a1c 18% 78%,transparent); color: #ffdf99;
+}
+#chapterList span { color: var(--gold); font-size: clamp(11px,1.1vw,14px); }
+#chapterList strong { font: 500 clamp(17px,2vw,25px)/1.4 var(--serif); }
+#chapterList small { margin-left: auto; color: #c2cfc9; font-size: clamp(11px,1.1vw,14px); }
+#chapterList button::after {
+  content: ''; width: 7px; height: 7px; transform: rotate(45deg);
+  border-right: 1px solid var(--gold); border-top: 1px solid var(--gold);
+}
+#chapterHint { margin-top: 18px; font-size: 13px; color: #c2cfc9; }
+#closeChapters { padding: 6px 15px; }
 .crest { width: 78px; height: 78px; margin-bottom: 20px; }
 #results { color: var(--gold); }
 #plan { max-width: 94vw; max-height: 60dvh; width: auto; height: auto; object-fit: contain; }
@@ -140,6 +164,8 @@ h2 { font-size: clamp(34px,4vw,62px); }
   .touch { display: block !important; }
 }
 @media (max-width:740px) {
+  .chapter-actions, #selectTitle { font-size: 13px; }
+  .chapter-actions { flex-wrap: wrap; justify-content: center; row-gap: 0; }
   .status { gap: 8px; }
   .status svg { width: 35px; height: 35px; }
   .status strong { font-size: 18px; }
@@ -163,6 +189,10 @@ h2 { font-size: clamp(34px,4vw,62px); }
   .legend { gap: 6px 12px; flex-wrap: wrap; justify-content: center; }
 }
 @media (max-height:550px) {
+  .chapters h2 { font-size: 26px; margin: 0 0 10px; }
+  #chapterList button { min-height: clamp(41px,14vh,59px); }
+  #chapterHint { margin-top: 8px; }
+  #closeChapters { padding: 2px 12px; }
   #intro { top: 49%; }
   #threat { top: 57px; font-size: 11px; }
   .overline svg { height: 30px; width: 30px; }
@@ -198,6 +228,9 @@ h2 { font-size: clamp(34px,4vw,62px); }
   .manual { bottom: 14px; }
 }
 @media (max-width:390px) and (orientation:portrait) {
+  .start-options .primary { padding-inline: 44px 24px; }
+  #selectTitle { gap: 6px; letter-spacing: .06em; }
+  #chapterList button { letter-spacing: .04em; }
   .status { gap: 0; max-width: calc(100vw - 202px); }
   .status svg { display: none; }
   .status small { letter-spacing: 0; }

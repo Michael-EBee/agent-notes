@@ -7,9 +7,9 @@
   <title>雾钟修道院 · EBee 迷宫实验</title>
   <meta name="description" content="四章第一人称迷宫冒险。追寻父亲留下的铜印与钟谱，躲过守钟人，点亮破晓灯。">
   <link rel="icon" href="../assets/favicon.svg?v=3">
-  <link rel="stylesheet" href="../assets/maze/style.css?v=5">
+  <link rel="stylesheet" href="../assets/maze/style.css?v=6">
   <script defer src="../assets/circuit/vendor/three.min.js"></script>
-  <script type="module" src="../assets/maze/app.js?v=5"></script>
+  <script type="module" src="../assets/maze/app.js?v=6"></script>
 </head>
 <body data-mode="title">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -42,7 +42,10 @@
       <h1>雾钟修道院</h1>
       <div class="rule"></div>
       <p id="premise">父亲在钟楼失踪的第七年，山谷依旧没有天亮。<br>今夜，你收到他的信。「拾齐三印，来找我。」</p>
-      <button id="start" class="primary" disabled>正在点亮回廊…</button>
+      <div class="start-options">
+        <button id="start" class="primary" disabled>正在点亮回廊…</button>
+        <button id="selectTitle" hidden><svg aria-hidden="true"><use href="#atlas"/></svg>选择章节</button>
+      </div>
       <p id="failure" role="alert" hidden>场景载入失败，请检查浏览器的 WebGL 支持并刷新。<br><a href="ai-game.html#abbey">返回实验室 ↗</a></p>
       <noscript>请启用 JavaScript 来运行迷宫。</noscript>
     </section>
@@ -69,7 +72,17 @@
       <p class="touch">轻推摇杆轻步，推满奔跑　·　右侧滑动环视<br>靠近目标后点按提示互动。</p>
       <button id="resume" class="primary">继续探索</button>
       <button id="pauseMap">查看地图</button>
-      <button id="retry">重新开始本章</button>
+      <div class="chapter-actions">
+        <button id="retry">重新开始本章</button>
+        <button id="selectPaused" hidden>选择章节</button>
+      </div>
+    </section>
+    <section class="overlay chapters" aria-labelledby="chapterHeading">
+      <div class="overline">THE VEILED ABBEY</div>
+      <h2 id="chapterHeading">选择章节</h2>
+      <div id="chapterList"></div>
+      <p id="chapterHint"></p>
+      <button id="closeChapters">返回 <kbd class="keys">Esc</kbd></button>
     </section>
     <section class="overlay map">
       <div class="overline">FLOOR PLAN</div>
@@ -89,8 +102,11 @@
       <h2 id="ending"></h2>
       <p><span id="story"></span><br><span id="results"></span></p>
       <button class="primary" id="next"></button>
-      <button id="replay" hidden>重看尾声</button>
-      <a href="ai-game.html#abbey" id="lab">返回实验室 ↗</a>
+      <div class="chapter-actions">
+        <button id="selectWon" hidden>选择章节</button>
+        <button id="replay" hidden>重看尾声</button>
+        <a href="ai-game.html#abbey" id="lab" hidden>返回实验室 ↗</a>
+      </div>
     </section>
   </main>
 </body>

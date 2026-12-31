@@ -8,6 +8,7 @@ import { EPILOGUE_SECONDS } from './finale.js?v=5';
 
 const $ = id => document.getElementById(id);
 const levels = campaign();
+const completionKey = 'ebee.abbey.completed';
 const story = [
   ['铜印上的笔迹', '三枚铜印嵌入北门，拼出了父亲的字迹。「七年前，我把雾锁进了自己的影子。过桥时，别让它听见你的脚步。」'],
   ['风中的残页', '桥头的旧旗里缝着半页钟谱。月落，星隐，日升。你认得这三个记号，小时候父亲用它们教你报时。'],
@@ -31,6 +32,35 @@ let last = 0, time = 0, lastTitle = 0, lastHeading, lastRegion, actionTarget, no
 let previousMapMode, openingTime, completedTime = 0, completedDistance = 0;
 let lastQuest, stepLength, landing;
 let captures = 0, lastThreat, filmTime = 0;
+let firstChapter = 0, unlocked = false, chapterOrigin;
+
+function unlockChapters() {
+  unlocked = true;
+  const objectives = ['寻回铜印','跳过断桥','依谱鸣钟','举灯破雾'];
+  levels.forEach((chapter,i) => {
+    const button = document.createElement('button');
+    button.innerHTML = '<span>第' + '一二三四'[i] + '章</span><strong>' + chapter.name +
+      '</strong><small>' + objectives[i] + '</small>';
+    button.onclick = () => {
+      if (mode === 'chapters' && unlocked) start(i,true);
+    };
+    $('chapterList').append(button);
+  });
+  for (const id of ['selectTitle','selectPaused','selectWon']) {
+    const button = $(id);
+    button.hidden = false;
+    button.onclick = () => {
+      chapterOrigin = mode;
+      $('chapterHint').textContent = mode === 'paused' ? '选关会放弃本章当前进度。' : '从所选章节的入口重新出发。';
+      show('chapters');
+      $('chapterList').children[index].focus({preventScroll:true});
+    };
+  }
+}
+function closeChapters() {
+  show(chapterOrigin);
+  $({ title:'selectTitle', paused:'selectPaused', won:'selectWon' }[chapterOrigin]).focus();
+}
 
 function notice(message, duration = 3) {
   $('notice').textContent = message;
@@ -60,10 +90,13 @@ function show(next) {
   }
   last = performance.now();
 }
-function start(chapter) {
+function start(chapter, newRun = false) {
   if (!world) return;
   index = chapter;
-  if (!index) completedTime = completedDistance = captures = 0;
+  if (!index || newRun) {
+    firstChapter = index;
+    completedTime = completedDistance = captures = 0;
+  }
   level = levels[index];
   world.load(level);
   game = createGame(level);
@@ -93,13 +126,23 @@ function interact() {
   if (result === 'won') {
     sound.unlock();
     const next = levels[index+1];
-    const elapsed = next ? seconds : completedTime+seconds;
-    const distance = next ? game.distance : completedDistance+game.distance;
+    const complete = !next && firstChapter === 0;
+    const elapsed = complete ? completedTime+seconds : seconds;
+    const distance = complete ? completedDistance+game.distance : game.distance;
     $('chapter').textContent = '第' + '一二三四'[index] + '章　·　' + level.name;
     $('ending').textContent = story[index][0];
     $('story').textContent = story[index][1];
-    $('results').textContent = (next ? '本章 ' : '四章共 ') + Math.floor(elapsed/60) + ' 分 ' + Math.floor(elapsed%60) + ' 秒　·　' + Math.round(distance) + ' 米'
-      + '　·　被追上 ' + ((next ? 0 : captures)+game.captures) + ' 次';
+    $('results').textContent = (complete ? '四章共 ' : '本章 ') + Math.floor(elapsed/60) + ' 分 ' + Math.floor(elapsed%60) + ' 秒　·　' + Math.round(distance) + ' 米'
+      + '　·　被追上 ' + ((complete ? captures : 0)+game.captures) + ' 次';
+    if (complete && !unlocked) {
+      unlockChapters();
+      try {
+        localStorage.setItem(completionKey,'1');
+        $('selectWon').textContent = '选择章节 · 已解锁';
+      } catch {
+        $('selectWon').textContent = '选择章节 · 仅本次有效';
+      }
+    } else $('selectWon').textContent = '选择章节';
     $('replay').hidden = !!next;
     $('next').textContent = next ? '前往' + next.name : '从第一章再出发';
     $('lab').hidden = !!next;
@@ -135,8 +178,10 @@ function interact() {
   }
 }
 $('start').onclick = () => start(0);
+$('closeChapters').onclick = closeChapters;
 $('retry').onclick = () => start(index);
 $('next').onclick = () => {
+  if (mode !== 'won' || !game.won) return;
   captures += game.captures;
   completedTime += seconds;
   completedDistance += game.distance;
@@ -185,7 +230,8 @@ document.addEventListener('keydown',e => {
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'KeyE') interact();
   if (e.code === 'Escape') {
-    if (mode === 'film') show('won');
+    if (mode === 'chapters') closeChapters();
+    else if (mode === 'film') show('won');
     else if (mode === 'map') toggleMap();
     else if (mode === 'play') show('paused');
     else if (mode === 'paused') show('play');
@@ -388,7 +434,7 @@ function render(now) {
   requestAnimationFrame(render);
 }
 function failed() {
-  $('failure').hidden = false; $('start').hidden = true;
+  $('failure').hidden = false; $('start').hidden = $('selectTitle').hidden = true;
   if (mode !== 'title') show('title');
   world = null;
 }
@@ -396,9 +442,10 @@ canvas.addEventListener('webglcontextlost',failed);
 window.addEventListener('resize',() => {
   if (!world) return;
   world.resize(); lastTitle = 0;
-  if (mode === 'film' || (mode === 'won' && index === levels.length-1)) world.film(filmTime);
+  const background = mode === 'chapters' ? chapterOrigin : mode;
+  if (background === 'film' || (background === 'won' && index === levels.length-1)) world.film(filmTime);
   else if (game.won) revealGate(0);
-  else if (mode !== 'title') world.draw(game,yaw,pitch,time,0);
+  else if (background !== 'title') world.draw(game,yaw,pitch,time,0);
 });
 try {
   world = await createWorld(canvas,level);
@@ -406,4 +453,7 @@ try {
   render(startTime);
   $('start').textContent = '进入修道院';
   $('start').disabled = false;
+  try {
+    if (localStorage.getItem(completionKey) === '1') unlockChapters();
+  } catch { /* Storage may be blocked. Completing the game still unlocks this tab. */ }
 } catch (error) { failed(); console.error(error); }
