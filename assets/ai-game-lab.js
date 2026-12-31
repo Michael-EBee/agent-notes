@@ -7,7 +7,7 @@
   if (!bench) return;
   bench.hidden = false;
 
-  const env = GridWorldRL.create({ preset: 'maze', seed: 42 });
+  let env = GridWorldRL.create({ preset: 'maze', seed: 42 });
   let selectedCell = { r: 6, c: 0 };
   let activeTool = 'inspect';
   let isPainting = false;
@@ -277,6 +277,16 @@
   }
 
   // Bind preset tabs
+  bench.addEventListener('load-plan', ({ detail }) => {
+    stopPlayback();
+    const grid = detail.grid.map(row => row.map(tile => tile === TILE.TRAP ? TILE.EMPTY : tile));
+    env = GridWorldRL.create({ grid, seed: env.config.seed });
+    env.updateConfig({ presetId: 'trial' });
+    selectedCell = { r: 6, c: 0 };
+    env.runEpisodes(120);
+    renderAll();
+    byId('map-note').textContent = '已载入种子 ' + detail.seed + ' 的第 ' + detail.gen + ' 代迷宫，训练了 120 局。';
+  });
   document.querySelectorAll('.preset-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       stopPlayback();

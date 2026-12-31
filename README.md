@@ -9,7 +9,7 @@
 - `about.html`：个人介绍。
 - `posts/starting.html`：五个项目的总览与详细文章入口。
 - `posts/spotify-design.html`、`song-research.html`、`knowledge-base.html`、`engineering-workflow.html`、`game-mod.html`：五篇项目手记。
-- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：策略学习实验室（实验一：网格迷宫 Q-Learning / SARSA / Reward Hacking 交互沙盒与双算法对照；实验二：群体神经进化雷达赛车，支持手绘赛道、五代冠军同场竞速和陌生赛道考试）。
+- [AI 游戏：智能体如何在博弈中学会策略？](posts/ai-game.html)：演化迷宫并训练 AI 追猎者，体验第一人称冒险。原理实验可对照 Q-Learning 与 SARSA，也可体验奖励漏洞。赛车支持手绘赛道、五代冠军同场竞速和陌生赛道考试。
 - [MLP 如何学会奇偶判断？](posts/mlp-parameters.html)：交互式神经网络参数实验，可在浏览器中单步训练网络并观察参数更新。
 - `assets/`：手记页面视觉样式、交互实验样式与脚本、网站图标。
 
@@ -22,6 +22,22 @@
 - 游戏 Mod：基于已归档的 More Enemies 会话。ARK 修复有当时用户实测反馈，后续 Camp2／桥面候选仍未完成同等实机验证；不分发游戏或 Mod 资源。
 
 迷宫对照和赛车实验可分别从 `posts/ai-game.html#compare` 和 `posts/ai-game.html#race` 进入。赛车竞速和考试在训练不足 30 代时会自动补足。考试固定冠军参数，先复跑训练赛道，再测三条对照路线和一条随机山路。用 Node.js 运行 `node --test tests/maze.test.js tests/race.test.js` 可复查引擎结果。
+
+## 雾钟修道院
+
+从 [策略学习实验室](posts/ai-game.html#abbey) 进入 [第一人称迷宫](posts/maze.html)，沿北门后的路线连续探索三章。
+
+1. 雾钟修道院沿用 `GridWorldRL.PRESETS.maze.grid` 的经典布局、起点和出口。集齐三枚铜印后开启北门。积水在游戏中减速，在原实验中仍是陷阱。
+2. 悬雾断桥有两处断口。保持前进，出现提示时跳过缺口。失足会回到当前断桥前。
+3. 回声钟楼需要按门楣上的线索敲钟，再开启晨曦门。敲错时保留已完成的顺序。
+
+也可以从[训练迷宫与追猎者](posts/ai-game.html#workshop)进入[训练挑战](posts/maze.html?seed=42&gen=12&hunt=100)。选代数、训练轮数或换种子时在本机计算，游戏按链接里的同一组参数重建第一章和策略，无需上传或存档。断桥与钟楼保留原关卡。
+
+- 迷宫对墙体布局进行交叉、变异和筛选，保留连通的通道、三处祭坛和至少两个绕墙回路。评分用集齐三印再到北门的最短四向步数。种子 42 从原图的 31 步演化到第 12 代的 45 步。该指标不计积水减速、追击和自由走位。
+- 守钟人按自己与玩家的格子组合学习 Q 表。每轮对每组不同位置采样一次合法动作，追到得 1，其余得 0，折扣 0.95。预览追到率以所有静止目标和起点组合计算，不能当作真人玩家的被捕率。点击通道可查看对应追击路线。
+- 游戏中守钟人延迟 5 秒出发，每过一个格心按玩家的最新位置选路。可以贴边躲避，或在训练时选择关闭。被追上后回到入口并保留铜印。原理实验可载入同一布局，将积水视为通道，单独训练到出口的路线。临时编辑不改变游戏。
+
+用 WASD 移动，Shift 奔跑，鼠标或方向键环视，空格跳跃，E 互动，M 查看地图，Esc 暂停。触屏用左侧摇杆移动，右侧滑动环视，点按跳跃或互动。暂停后可重新开始本章，进度仅保留在当前页面。游戏复用赛车随站提供的 Three.js 和许可，使用本地贴图、[脚步实录](assets/maze/footsteps.md)和 Web Audio 环境音效。通过下方 HTTP 服务打开页面，运行 `node --test tests/abbey.test.js tests/maze.test.js tests/evolve.test.js tests/hunter.test.js tests/challenge.test.js` 可复查关卡、训练及追击。
 
 ## 夜航环线
 

@@ -1,0 +1,94 @@
+.lab .abbey-entry {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 32px;
+  padding: 32px clamp(24px,4vw,54px);
+  border-radius: 12px;
+  background: #0c171a;
+  color: #f8f3e5;
+  overflow: hidden;
+  text-decoration: none;
+  box-shadow: 0 8px 19px #1423351c;
+  scroll-margin-top: 16px;
+}
+.abbey-entry::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 22%;
+  z-index: -1;
+  background: linear-gradient(90deg,#0c171a 0%,#0c171aa3 16%,transparent 52%),
+              url(cover.webp) center 55% / cover;
+}
+.abbey-label { font: 13px Georgia,serif; letter-spacing: .31em; color: #ebcf95; }
+.abbey-entry strong { font: 500 clamp(34px,4vw,54px)/1.36 Georgia,SimSun,serif; letter-spacing: .12em; }
+.abbey-desc { color: #d4dbd4; font-size: 15px; text-shadow: 0 1px 5px #030809; }
+.abbey-play {
+  display: flex; gap: 20px; margin-top: 12px; padding: 10px 22px;
+  background: #ecd3a3; color: #19211f; border-radius: 5px; font-weight: 700;
+}
+.abbey-entry:is(:hover,:focus-visible) .abbey-play { background: #fff2d3; }
+@media (max-width:700px) {
+  .lab .abbey-entry { padding: 22px 18px; gap: 10px; }
+  .abbey-entry::before { inset: 0; background: linear-gradient(95deg,#051015e6,transparent),url(cover.webp) 68% center / cover; }
+  .abbey-desc { max-width: 14em; font-size: 13px; }
+  .abbey-label { font-size: 10px; }
+  .abbey-play { font-size: 14px; padding: 9px 14px; }
+}
+
+#workshop {
+  display: grid; grid-template-columns: 1.14fr 1fr; margin-bottom: 20px; scroll-margin-top: 16px;
+  background: #fffef8; border: 1px solid #d5dcce; border-radius: 12px; overflow: hidden;
+}
+.blueprint {
+  display: flex; flex-direction: column; justify-content: center; padding: 24px 30px;
+  background: radial-gradient(ellipse at center,#183133,#0b1b1f); color: #e9d3a6;
+}
+.plan-head, .train-row, .import-plan, #play-trial {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.plan-head { font-size: 14px; letter-spacing: .05em; padding-bottom: 12px; border-bottom: 1px solid #c4bc923b; }
+.plan-head b { font: 13px var(--mono); color: #bcd0c8; white-space: nowrap; }
+.plan-head button { background: none; border: 0; font-size: 14px; color: #ebd7ab; padding: 6px 0; white-space: nowrap; }
+.plan-head button:hover { color: white; }
+#trial-plan { width: 100%; max-width: 520px; align-self: center; cursor: crosshair; }
+#trial-plan:focus-visible { outline: 1px solid #eed49f; }
+#trial-plan[tabindex="-1"] { cursor: default; }
+.plan-key { display: flex; justify-content: center; gap: 22px; font-size: 13px; }
+.plan-key span:first-child { color: #fffbdc; }
+#trial-key { color: #ff9a86; }
+#trial-report { text-align: center; color: #b6ccc7; font-size: 13px; margin: 12px 0 0; line-height: 1.6; }
+.training { padding: clamp(22px, 3vw, 38px); align-self: center; }
+.train-step { margin: 22px 0; }
+.train-row { flex-wrap: wrap; gap: 4px 10px; }
+.train-row span { font-size: 13px; font-variant-numeric: tabular-nums; color: #89502a; }
+.train-step p, .train-info p, .import-plan p { line-height: 1.7; font-size: 14px; color: var(--muted); margin: 7px 0 10px; }
+.train-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.train-options button, .import-plan button {
+  background: transparent; color: var(--green); border: 1px solid #ccd6c9; border-radius: 5px;
+  padding: 9px 4px; font-size: 14px; white-space: nowrap;
+}
+.train-options button:hover, .import-plan button:hover { border-color: var(--green); }
+.train-options button[aria-pressed="true"] { background: #deecdf; color: #163f32; border-color: #577764; font-weight: 600; }
+#play-trial { background: var(--green); color: white; font-weight: 600; padding: 14px 18px; border-radius: 6px; }
+#play-trial:hover { background: #32624e; }
+.train-info { margin-top: 16px; font-size: 13px; color: var(--muted); }
+.maze-basics { border-block: 1px solid #cdd7c9; padding-block: 18px; }
+.maze-basics summary, .train-info summary { cursor: pointer; }
+.maze-basics summary { font-weight: 600; line-height: 1.6; }
+.import-plan { padding: 14px 0; }
+.import-plan button { padding-inline: 16px; }
+@media (max-width: 890px) {
+  #workshop { grid-template-columns: 1fr; }
+  .blueprint { padding: 16px 20px; }
+  .import-plan { flex-wrap: wrap; }
+}
+@media (max-width: 500px) {
+  .training, .blueprint { padding: 18px 14px; }
+  .train-options button, .plan-head, .plan-head button, .train-row span, #trial-report { font-size: 12px; }
+  .plan-key { gap: 12px; font-size: 12px; }
+  .train-step { margin: 17px 0; }
+}

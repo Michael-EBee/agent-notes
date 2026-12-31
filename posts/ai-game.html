@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AI 游戏策略学习实验室：在浏览器中交互式运行 Q-Learning 与 SARSA，对照迷宫策略，观看五代赛车冠军同场竞速，测试陌生赛道通过率。">
+  <meta name="description" content="演化迷宫，训练 AI 追猎者，再亲自进入雾钟修道院。对照 Q-Learning 与 SARSA，挑战神经进化赛车。">
   <meta name="theme-color" content="#244e40">
   <title>AI 游戏：智能体如何在博弈中学会策略？ · EBee的个人网站</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=3">
@@ -11,11 +11,13 @@
   <link rel="stylesheet" href="../assets/ai-game-lab.css?v=4">
   <script defer src="../assets/main.js?v=3"></script>
   <script defer src="../assets/ai-game-rl.js?v=4"></script>
-  <script defer src="../assets/ai-game-lab.js?v=4"></script>
+  <script defer src="../assets/ai-game-lab.js?v=5"></script>
   <link rel="stylesheet" href="../assets/race.css?v=4">
   <script defer src="../assets/race-engine.js?v=4"></script>
   <script defer src="../assets/race.js?v=5"></script>
   <link rel="stylesheet" href="../assets/circuit/entry.css?v=2">
+  <link rel="stylesheet" href="../assets/maze/entry.css">
+  <script type="module" src="../assets/maze/workshop.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -30,13 +32,58 @@
     <header class="article-header">
       <div class="note-meta"><span class="tag">交互实验</span><span class="tag tag-violet">迷宫与赛车</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
       <h1>AI 游戏：智能体如何在博弈中学会策略？</h1>
-      <p>从马尔可夫决策过程（MDP）出发，在浏览器里实时运行 Q-Learning 与 SARSA。点击编辑迷宫、调节超参数、单步追踪贝尔曼更新，再到雷达赛道训练一支车队，观察冠军的进化过程。</p>
-      <p><a href="#rl-bench">01　迷宫策略</a>　 /　 <a href="#compare">双算法对照</a>　 /　 <a href="#race">02　雷达赛车 ↘</a></p>
+      <p>重新排列修道院的回廊，训练守钟人绕过高墙来追你。亲自走一遍演化出的迷宫，或去赛道挑战自己训练的车队。</p>
+      <p><a href="#abbey">01　雾钟修道院</a>　 /　 <a href="#workshop">训练迷宫与追猎者</a>　 /　 <a href="#compare">双算法对照</a>　 /　 <a href="#race">02　雷达赛车 ↘</a></p>
       <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>策略学习实验室 · 008</span></div>
     </header>
 
     <noscript><p>启用 JavaScript 即可在浏览器中运行迷宫和赛车实验。</p></noscript>
 
+    <a id="abbey" class="abbey-entry" href="maze.html" aria-label="进入雾钟修道院，寻印、跃过断桥、敲响晨钟">
+      <span class="abbey-label">THE VEILED ABBEY</span>
+      <strong>雾钟修道院</strong>
+      <span class="abbey-desc">从经典迷宫出发，寻回铜印，跃过断桥，敲响晨钟。</span>
+      <span class="abbey-play">经典三章 <span aria-hidden="true">→</span></span>
+    </a>
+
+    <section id="workshop" aria-labelledby="workshop-title" hidden>
+      <div class="blueprint">
+        <div class="plan-head">
+          <span>第一章　/　平面图 <b id="plan-seed"></b></span>
+          <button id="new-seed" type="button">换个种子 ↻</button>
+        </div>
+        <canvas id="trial-plan" width="960" height="660" aria-label="地图预览，金色菱形是铜印，红点是守钟人，箭头是模拟玩家"></canvas>
+        <div class="plan-key"><span>▲ 模拟玩家</span><span>◇ 铜印</span><span id="trial-key">● 守钟人</span></div>
+        <p id="trial-report" role="status"></p>
+      </div>
+      <div class="training">
+        <p class="lab-kicker">01 / THE VEILED ABBEY</p>
+        <h2 id="workshop-title">训练迷宫与追猎者</h2>
+        <div class="train-step">
+          <div class="train-row"><strong>演化迷宫</strong><span id="route-score"></span></div>
+          <p>把不同地图的墙体重新组合，让集齐三印再开门的路更长。</p>
+          <div class="train-options" id="generations" role="group" aria-label="选择迷宫演化代数"></div>
+        </div>
+        <div class="train-step">
+          <div class="train-row"><strong>训练守钟人</strong><span id="hunt-score"></span></div>
+          <p>守钟人用 Q-Learning 学习绕墙追击。换图后会在新地图上重训。</p>
+          <div class="train-options" id="hunt-rounds" role="group" aria-label="选择追猎者训练轮数"></div>
+        </div>
+        <a id="play-trial" href="maze.html">进入这张迷宫 <span>→</span></a>
+        <details class="train-info">
+          <summary>训练分数怎么算？</summary>
+          <p>每代交叉、变异墙体布局，淘汰不连通或回路不足的地图。按四个方向移动，积水也算一步。比较三枚铜印的六种拾取顺序，取开门需要的最少步数。这个数越大，地图越容易被保留。</p>
+          <p>每轮让守钟人在每一对不同的起点和目标格上各试一步，追到得 1 分，其余得 0 分。追到率统计它能走到多少静止目标，游戏里的你可以移动、变向或从身旁绕过。</p>
+        </details>
+      </div>
+    </section>
+
+    <details class="maze-basics" id="maze-basics">
+    <summary>展开原理实验　·　Q-Learning 与 SARSA 如何选路？</summary>
+    <div class="import-plan">
+      <p>这里的智能体只学走到出口。载入训练地图时，积水按通道处理，不需要收集铜印。手动编辑仅影响原理实验。</p>
+      <button id="import-plan" type="button">载入上方迷宫</button>
+    </div>
     <section class="rl-bench" id="rl-bench" aria-label="Q-Learning 与 SARSA 网格迷宫交互实验" hidden>
       <div class="rl-board">
         <div class="board-head">
@@ -238,6 +285,8 @@
       </div>
     </section>
 
+    </details>
+
     <section id="race" aria-labelledby="race-title">
       <a class="circuit-entry" href="circuit.html#versus" aria-label="进入夜航环线，开始 3D 赛车人机竞速">
         <span class="circuit-copy">
@@ -298,7 +347,7 @@
         <a href="https://github.com/Michael-EBee/agent-notes/blob/main/assets/ai-game-rl.js?v=4" target="_blank" rel="noopener noreferrer">GridWorldRL 核心算法源码 ↗</a>
         <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" rel="noopener noreferrer">Sutton &amp; Barto《Reinforcement Learning》↗</a>
       </div>
-      <p>迷宫中的所有数值、热力图、轨迹与回报曲线均由浏览器本地运行 <code>GridWorldRL</code> 实时计算得出，支持切换固定随机种子复现。</p>
+      <p>迷宫演化、守钟人的 Q 表和原理实验的热力图都在浏览器本地计算。相同种子、代数和轮数可复现相同挑战。</p>
     </section>
   </main>
 
