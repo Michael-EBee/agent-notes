@@ -9,32 +9,36 @@ test.before(async () => {
   ({ buildChallenge, challengeQuery, readChallenge } = await import('../assets/maze/challenge.js'));
 });
 
-function play(search) {
+function preview(search) {
   const challenge = buildChallenge(classic, readChallenge(search));
   return createGame({ ...campaign(challenge.grid)[0], challenge });
 }
 
-test('the lab recipe reproduces the layout and policy, with bounded settings', () => {
+test('the lab recipe reproduces its own layout and policy, independently of story mode', () => {
   const recipe = { seed: 2026, gen: 4, hunt: 20 };
   const lab = buildChallenge(classic, recipe);
-  const game = play(challengeQuery(recipe));
+  const game = preview(challengeQuery(recipe));
   assert.deepEqual(game.level.grid, lab.grid);
+  assert.deepEqual([lab.grid.length, lab.grid[0].length], [7, 10]);
   assert.equal(game.level.challenge.policy.accuracy, lab.policy.accuracy);
   assert.deepEqual(readChallenge('?seed=-1&gen=999999&hunt=Infinity'), readChallenge(''));
   assert.deepEqual(readChallenge('?seed=0&gen=0&hunt=0'), { seed: 0, gen: 0, hunt: 0 });
-  assert.equal(play('?hunt=0').hunter, undefined);
-  for (const level of campaign(classic)) assert.equal(createGame(level).hunter, undefined);
+  assert.equal(preview('?hunt=0').hunter, undefined);
+  const levels = campaign();
+  assert.equal(levels.length, 4);
+  assert.notDeepEqual(levels[0].grid, lab.grid);
+  for (const level of levels) assert.ok(createGame(level).hunter);
 });
 
-test('the hunter follows its policy while the player stands still, respecting walls and the head start', () => {
-  const game = play(''), { policy, spawn, grid } = game.level.challenge;
-  const first = { ...game.hunter };
+test('the lab warden follows its learned route, respects walls and grants a head start', () => {
+  const game = preview(''), { policy, spawn, grid } = game.level.challenge;
+  const first = structuredClone(game.hunter);
   game.move(0, 0, 4);
   assert.equal(game.hunter.x, first.x);
   assert.equal(game.hunter.z, first.z);
   game.move(0, 0, 2);
-  assert.equal(game.hunter.destination, policy.next(spawn, 60));
-  let seen = new Set([spawn]);
+  assert.equal(game.hunter.destination, policy.next(spawn, grid.flat().indexOf(2)));
+  const seen = new Set([spawn]);
   for (let frame = 0; frame < 1000 && !game.caught; frame++) {
     game.move(0, 0, .05);
     const { x,z } = game.hunter;
@@ -48,43 +52,35 @@ test('the hunter follows its policy while the player stands still, respecting wa
   assert.equal(game.captures, 0);
 });
 
-// Sprint through the default trained maze at the same speed as Shift + WASD.
-function sprint(game, x, z) {
-  for (const axis of ['x','z']) {
-    const goal = axis === 'x' ? x : z;
-    for (let i = 0; i < 500 && Math.abs(game[axis]-goal) > .001; i++) {
-      const d = goal-game[axis], dt = Math.min(.025,Math.abs(d)/5.9);
-      const delta = Math.sign(d)*dt*5.9;
-      game.move(axis === 'x' ? delta : 0, axis === 'z' ? delta : 0, dt);
-      if (game.caught) return;
+test('the production abbey consults its own Q table and allows a sprint past the warden', () => {
+  const level = campaign()[0], { policy } = level;
+  const entrance = level.grid.flat().indexOf(2);
+  assert.ok(policy.accuracy > policy.baseline);
+  for (const dodge of [false,true]) {
+    const calls = [];
+    const game = createGame({ ...level, policy: {
+      next(from, target) {
+        calls.push([from,target]);
+        return policy.next(from,target);
+      },
+    } });
+    const spawn = game.hunter.destination;
+    const start = [game.x,game.z];
+    game.found.add('moon');
+    for (let i = 0; i < 1200 && (!game.hunter.visible || game.z-game.hunter.z > 17.4); i++) {
+      game.move(0,0,.05);
     }
-    assert.ok(Math.abs(game[axis]-goal) < .01);
-  }
-}
-
-test('a head-on encounter sends the player back with seals intact, sidestepping lets them win', () => {
-  for (const dodge of [false, true]) {
-    const game = play('');
-    const run = (...points) => points.forEach(p => sprint(game, ...p));
-    run([12,36],[12,24],[0,24],[0,0]);
-    assert.equal(game.interact(), 'moon');
-    run([0,24],[12,24],[12,12],[24,12],[23,11]);
-    assert.equal(game.interact(), 'sun');
-    run([24,12],[24,18],[54,18],[54,36],[42,36]);
-    assert.equal(game.interact(), 'star');
-    const lane = dodge ? 15.8 : 18;
-    run([54,36],[54,lane],[24,lane]);
-    if (!dodge) {
-      assert.equal(game.captures, 1);
-      assert.deepEqual([game.x,game.z,game.found.size], [0,36,3]);
-      assert.ok(game.ready);
-    } else {
-      assert.equal(game.captures, 0);
-      run([24,0],[54,0],[54,-1]);
-      assert.equal(game.interact(), 'won');
-      const stopped = { ...game.hunter };
-      game.move(0,0,30);
-      assert.deepEqual(game.hunter, stopped);
+    assert.ok(game.hunter.visible);
+    assert.deepEqual(calls[0], [spawn,entrance]);
+    assert.ok(calls.length > 1);
+    game.move(dodge ? 2.35 : 0, 0, .4);
+    game.move(0, -22, 22/5.9);
+    assert.equal(game.captures, dodge ? 0 : 1);
+    assert.ok(game.found.has('moon'));
+    if (dodge) assert.ok(game.z < game.hunter.z);
+    else {
+      assert.deepEqual([game.x,game.z], start);
+      assert.equal(game.hunter.delay, 5);
     }
   }
 });

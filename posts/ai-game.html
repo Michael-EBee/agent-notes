@@ -12,12 +12,12 @@
   <script defer src="../assets/main.js?v=3"></script>
   <script defer src="../assets/ai-game-rl.js?v=4"></script>
   <script defer src="../assets/ai-game-lab.js?v=5"></script>
-  <link rel="stylesheet" href="../assets/race.css?v=4">
+  <link rel="stylesheet" href="../assets/race.css?v=5">
   <script defer src="../assets/race-engine.js?v=4"></script>
   <script defer src="../assets/race.js?v=5"></script>
   <link rel="stylesheet" href="../assets/circuit/entry.css?v=2">
   <link rel="stylesheet" href="../assets/maze/entry.css">
-  <script type="module" src="../assets/maze/workshop.js"></script>
+  <script type="module" src="../assets/maze/workshop.js?v=4"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳转到正文</a>
@@ -32,24 +32,35 @@
     <header class="article-header">
       <div class="note-meta"><span class="tag">交互实验</span><span class="tag tag-violet">迷宫与赛车</span><time datetime="2026-12-09">2026 年 12 月 9 日</time></div>
       <h1>AI 游戏：智能体如何在博弈中学会策略？</h1>
-      <p>重新排列修道院的回廊，训练守钟人绕过高墙来追你。亲自走一遍演化出的迷宫，或去赛道挑战自己训练的车队。</p>
-      <p><a href="#abbey">01　雾钟修道院</a>　 /　 <a href="#workshop">训练迷宫与追猎者</a>　 /　 <a href="#compare">双算法对照</a>　 /　 <a href="#race">02　雷达赛车 ↘</a></p>
+      <p>在修道院里躲开守钟人，或驾驶赛车挑战冠军。在下方实验中观察迷宫演化和车队训练，调整参数只影响演示。</p>
+      <p><a href="#abbey">雾钟修道院</a>　 /　 <a href="#race">夜航环线</a>　 /　 <a href="#workshop">迷宫训练演示</a>　 /　 <a href="#race-lab">赛车训练演示</a></p>
       <div class="author-line"><span class="author-avatar" aria-hidden="true">e.</span><span>EBee</span><span>策略学习实验室 · 008</span></div>
     </header>
 
     <noscript><p>启用 JavaScript 即可在浏览器中运行迷宫和赛车实验。</p></noscript>
 
-    <a id="abbey" class="abbey-entry" href="maze.html" aria-label="进入雾钟修道院，寻印、跃过断桥、敲响晨钟">
+    <a id="abbey" class="abbey-entry" href="maze.html" aria-label="进入雾钟修道院，寻印、跃过断桥、鸣钟、举灯破雾">
       <span class="abbey-label">THE VEILED ABBEY</span>
       <strong>雾钟修道院</strong>
-      <span class="abbey-desc">从经典迷宫出发，寻回铜印，跃过断桥，敲响晨钟。</span>
-      <span class="abbey-play">经典三章 <span aria-hidden="true">→</span></span>
+      <span class="abbey-desc">追寻父亲的线索，穿过迷宫，在守钟人的追击中点亮破晓灯。</span>
+      <span class="abbey-play">开始四章冒险 <span aria-hidden="true">→</span></span>
     </a>
+
+    <div id="race">
+      <a class="circuit-entry" href="circuit.html#versus" aria-label="进入夜航环线，开始 3D 赛车人机竞速">
+        <span class="circuit-copy">
+          <span class="circuit-label">NEON CIRCUIT</span>
+          <strong>夜航环线</strong>
+          <span class="circuit-desc">驾驶 3D 赛车，挑战神经网络训练出的冠军。</span>
+        </span>
+        <span class="circuit-play">开始竞速 <span aria-hidden="true">▶</span></span>
+      </a>
+    </div>
 
     <section id="workshop" aria-labelledby="workshop-title" hidden>
       <div class="blueprint">
         <div class="plan-head">
-          <span>第一章　/　平面图 <b id="plan-seed"></b></span>
+          <span>训练演示　/　平面图 <b id="plan-seed"></b></span>
           <button id="new-seed" type="button">换个种子 ↻</button>
         </div>
         <canvas id="trial-plan" width="960" height="660" aria-label="地图预览，金色菱形是铜印，红点是守钟人，箭头是模拟玩家"></canvas>
@@ -61,18 +72,18 @@
         <h2 id="workshop-title">训练迷宫与追猎者</h2>
         <div class="train-step">
           <div class="train-row"><strong>演化迷宫</strong><span id="route-score"></span></div>
-          <p>把不同地图的墙体重新组合，让集齐三印再开门的路更长。</p>
+          <p>在教学地图上组合墙体，保留两侧分岔和绕行路线。四章冒险使用独立定稿的关卡。</p>
           <div class="train-options" id="generations" role="group" aria-label="选择迷宫演化代数"></div>
         </div>
         <div class="train-step">
           <div class="train-row"><strong>训练守钟人</strong><span id="hunt-score"></span></div>
-          <p>守钟人用 Q-Learning 学习绕墙追击。换图后会在新地图上重训。</p>
+          <p>这里用 Q-Learning 学习到达目标格。正式冒险还要靠视线、声音和最后一次目击来定位你。</p>
           <div class="train-options" id="hunt-rounds" role="group" aria-label="选择追猎者训练轮数"></div>
         </div>
-        <a id="play-trial" href="maze.html">进入这张迷宫 <span>→</span></a>
+        <a id="play-trial" href="maze.html">进入四章冒险 <span>→</span></a>
         <details class="train-info">
           <summary>训练分数怎么算？</summary>
-          <p>每代交叉、变异墙体布局，淘汰不连通或回路不足的地图。按四个方向移动，积水也算一步。比较三枚铜印的六种拾取顺序，取开门需要的最少步数。这个数越大，地图越容易被保留。</p>
+          <p>每代交叉、变异墙体布局，淘汰不连通、绕墙回路少于三条、东西两侧分岔不足或死路过多的地图。按四个方向移动，积水也算一步。比较三枚铜印的六种拾取顺序，取开门需要的最少步数。这个数越大，地图越容易被保留。</p>
           <p>每轮让守钟人在每一对不同的起点和目标格上各试一步，追到得 1 分，其余得 0 分。追到率统计它能走到多少静止目标，游戏里的你可以移动、变向或从身旁绕过。</p>
         </details>
       </div>
@@ -287,17 +298,10 @@
 
     </details>
 
-    <section id="race" aria-labelledby="race-title">
-      <a class="circuit-entry" href="circuit.html#versus" aria-label="进入夜航环线，开始 3D 赛车人机竞速">
-        <span class="circuit-copy">
-          <span class="circuit-label">NEON CIRCUIT</span>
-          <strong>夜航环线</strong>
-          <span class="circuit-desc">驾驶 3D 赛车，挑战神经网络训练出的冠军。</span>
-        </span>
-        <span class="circuit-play">开始竞速 <span aria-hidden="true">▶</span></span>
-      </a>
+    <section id="race-lab" aria-labelledby="race-title">
       <p class="lab-kicker">02 / NEUROEVOLUTION</p>
       <h2 id="race-title">群体神经进化 · 雷达赛车</h2>
+      <p><a href="circuit.html?lab=1#train">打开夜航环线训练演示，查看历代冠军、跨车考试和赛道编辑 ↗</a></p>
       <p>从宽阔的 S 弯进入狭窄的连续折弯，最后冲过 V 形急弯。绿车是当前领跑者，金线标出往代最佳路线。试着每次快进 10 代，看看车队在哪个弯卡得最久。</p>
       <div class="race-panel">
         <div class="race-main">
@@ -347,7 +351,7 @@
         <a href="https://github.com/Michael-EBee/agent-notes/blob/main/assets/ai-game-rl.js?v=4" target="_blank" rel="noopener noreferrer">GridWorldRL 核心算法源码 ↗</a>
         <a href="http://incompleteideas.net/book/the-book-2nd.html" target="_blank" rel="noopener noreferrer">Sutton &amp; Barto《Reinforcement Learning》↗</a>
       </div>
-      <p>迷宫演化、守钟人的 Q 表和原理实验的热力图都在浏览器本地计算。相同种子、代数和轮数可复现相同挑战。</p>
+      <p>迷宫演化、守钟人的 Q 表和原理实验的热力图都在浏览器本地计算。相同种子、代数和轮数可复现实验结果。</p>
     </section>
   </main>
 

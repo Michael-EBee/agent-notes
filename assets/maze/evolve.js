@@ -1,14 +1,18 @@
-import { RELICS, EXIT } from './levels.js';
+import { RELICS } from './levels.js?v=4';
 
-// Breed wall layouts. The same seed and generation reproduce the same floor plan
-// in the lab and in the first-person game, without modifying the teaching preset.
-export function evolveMaze(classicGrid, seed, generations) {
+// The workshop evolves its teaching grid live. The larger campaign plan is bred
+// offline by the same algorithm and checked against the shipped layout in tests.
+export function evolveMaze(classicGrid, seed, generations, storyAbbey) {
   const width = classicGrid[0].length, original = classicGrid.flat();
   const start = original.indexOf(2), index = ({ r, c }) => r * width + c;
-  const seals = RELICS.map(index), gate = index(EXIT);
-  // Leave the entrance corridor and its first north turn intact.
-  const fixed = new Set([...seals, start + 1, start + 2, start + 3,
-    start - width, start - width + 1, start - width + 2]);
+  const seals = (storyAbbey?.items ?? RELICS).map(index), gate = original.indexOf(3);
+  // Protect the first sightline and its junction in both entrance orientations.
+  const fixed = new Set(seals);
+  if (!storyAbbey) {
+    for (const i of [1, 2, 3, -width, 1-width, 2-width]) fixed.add(start + i);
+  } else {
+    for (let i = 0; i <= 4; i++) for (const dc of [-1,0,1]) fixed.add(start - i*width + dc);
+  }
   const mutable = original.map((_, i) => i).filter(i => original[i] <= 1 && !fixed.has(i));
   const neighbours = original.map((_, i) => [i - width, i + width, i - 1, i + 1]
     .filter(j => original[j] !== undefined && Math.abs(i % width - j % width) <= 1));
@@ -20,13 +24,20 @@ export function evolveMaze(classicGrid, seed, generations) {
   const distances = seals.map(() => new Int16Array(original.length));
   const queue = new Int16Array(original.length);
 
-  function score(tiles) {
-    // Keep two ways out of each altar and at least two loops around actual walls.
+  function score(tiles, minimumLoops = 0) {
+    // Keep two ways out of each altar and enough junctions on both sides of the abbey.
     if (seals.some(i => neighbours[i].filter(j => tiles[j] !== 1).length < 2)) return 0;
-    let cells = 0, edges = 0, squares = 0;
+    let cells = 0, edges = 0, squares = 0, deadEnds = 0, west = 0, east = 0;
     for (let i = 0; i < tiles.length; i++) {
       if (tiles[i] === 1) continue;
       cells++;
+      let exits = 0;
+      for (const j of neighbours[i]) if (tiles[j] !== 1) exits++;
+      if (exits === 1) deadEnds++;
+      if (exits >= 3) {
+        if (i % width < width / 2) west++;
+        else east++;
+      }
       const right = (i + 1) % width !== 0 && tiles[i + 1] !== 1;
       const down = i + width < tiles.length && tiles[i + width] !== 1;
       if (right) edges++;
@@ -34,7 +45,8 @@ export function evolveMaze(classicGrid, seed, generations) {
       if (right && down && tiles[i + width + 1] !== 1) squares++;
     }
     // Each open 2 × 2 square is a graph cycle but offers no route around a wall.
-    if (edges - cells + 1 - squares < 2) return 0;
+    const loops = edges - cells + 1 - squares;
+    if (loops < minimumLoops || deadEnds > (storyAbbey ? 1 : 2) || Math.min(west, east) < 3 || squares > 5) return 0;
 
     // On the undirected grid, three floods give every leg of all six seal orders.
     for (const [k, origin] of seals.entries()) {
@@ -60,16 +72,18 @@ export function evolveMaze(classicGrid, seed, generations) {
       best = Math.min(best, distances[a][start] + distances[a][seals[b]] +
         distances[b][seals[c]] + distances[c][gate]);
     }
-    return best;
+    const separation = Math.min(distances[0][seals[1]], distances[0][seals[2]], distances[1][seals[2]]);
+    return { steps: best, loops, quality: 2 * loops + separation - deadEnds - squares };
   }
 
-  const baseSteps = score(original), history = [baseSteps];
-  let parents = [{ tiles: original, steps: baseSteps, changes: 0 }];
+  const base = score(original);
+  const baseSteps = base.steps, history = [baseSteps];
+  let parents = [{ tiles: original, ...base }];
   const rounds = Math.min(40, Math.floor(generations));
   for (let round = 0; round < rounds; round++) {
     const pool = parents.slice();
     const seen = new Set(parents.map(p => p.tiles.join('')));
-    for (let trial = 0; trial < 96; trial++) {
+    for (let trial = 0; trial < 144; trial++) {
       const left = pick(parents).tiles, right = pick(parents).tiles;
       const cut = pick(mutable);
       const tiles = left.slice(0, cut).concat(right.slice(cut));
@@ -77,19 +91,18 @@ export function evolveMaze(classicGrid, seed, generations) {
         const i = pick(mutable);
         tiles[i] = 1 - tiles[i];
       }
-      const steps = score(tiles);
-      if (!steps) continue;
+      const result = score(tiles, base.loops);
+      if (!result) continue;
       const key = tiles.join('');
       if (seen.has(key)) continue;
       seen.add(key);
-      const changes = mutable.reduce((sum, j) => sum + (tiles[j] !== original[j]), 0);
-      pool.push({ tiles, steps, changes });
+      pool.push({ tiles, ...result });
     }
-    // Break ties in favour of new routes, so equal scores don't stall evolution.
-    parents = pool.sort((a, b) => b.steps - a.steps || b.changes - a.changes).slice(0, 8);
+    // For equally long routes, favour separate objectives and room to evade pursuit.
+    parents = pool.sort((a, b) => b.steps - a.steps || b.quality - a.quality).slice(0, 8);
     history.push(parents[0].steps);
   }
-  const { tiles, steps } = parents[0];
+  const { tiles, steps, loops } = parents[0];
   const grid = classicGrid.map((_, r) => tiles.slice(r * width, (r + 1) * width));
-  return { grid, steps, baseSteps, history };
+  return { grid, steps, loops, baseSteps, history };
 }

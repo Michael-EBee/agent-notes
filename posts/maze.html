@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0d1619">
   <title>雾钟修道院 · EBee 迷宫实验</title>
-  <meta name="description" content="三章第一人称冒险。探索经典修道院，或进入演化后的迷宫，躲开学会追击的守钟人。">
+  <meta name="description" content="四章第一人称迷宫冒险。追寻父亲留下的铜印与钟谱，躲过守钟人，点亮破晓灯。">
   <link rel="icon" href="../assets/favicon.svg?v=3">
-  <link rel="stylesheet" href="../assets/maze/style.css">
-  <script defer src="../assets/ai-game-rl.js?v=4"></script>
+  <link rel="stylesheet" href="../assets/maze/style.css?v=4">
   <script defer src="../assets/circuit/vendor/three.min.js"></script>
-  <script type="module" src="../assets/maze/app.js"></script>
+  <script type="module" src="../assets/maze/app.js?v=4"></script>
 </head>
 <body data-mode="title">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -42,15 +41,14 @@
       <div class="overline"><svg><use href="#seal"/></svg>THE VEILED ABBEY</div>
       <h1>雾钟修道院</h1>
       <div class="rule"></div>
-      <p id="premise">最后一声钟响后，北门再也没有打开。<br>寻回三枚铜印，越过断桥，让山谷重闻钟声。</p>
+      <p id="premise">父亲在钟楼失踪的第七年，山谷依旧没有天亮。<br>今夜，你收到他的信。「拾齐三印，来找我。」</p>
       <button id="start" class="primary" disabled>正在点亮回廊…</button>
-      <div class="modes"><a id="switch-mode" href="maze.html?gen=12">挑战 AI 守钟人 →</a><a id="configure" href="ai-game.html#workshop">训练设置 ↗</a></div>
-      <p id="failure" role="alert" hidden>场景载入失败，请检查浏览器的 WebGL 支持并刷新。<br><a href="ai-game.html#rl-bench">返回网格迷宫实验 ↗</a></p>
+      <p id="failure" role="alert" hidden>场景载入失败，请检查浏览器的 WebGL 支持并刷新。<br><a href="ai-game.html#abbey">返回实验室 ↗</a></p>
       <noscript>请启用 JavaScript 来运行迷宫。</noscript>
     </section>
     <div class="title manual">
-      <span class="keys"><kbd>WASD</kbd> 移动　<kbd>鼠标</kbd> 环视　<kbd>空格</kbd> 跳跃　<kbd>E</kbd> 互动　<kbd>M</kbd> 地图</span>
-      <span class="touch">左侧摇杆移动　·　右侧滑动环视　·　点按跳跃或互动</span>
+      <span class="keys"><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> 奔跑　<kbd>鼠标</kbd> 环视　<kbd>空格</kbd> 跳跃　<kbd>E</kbd> 互动　<kbd>M</kbd> 地图</span>
+      <span class="touch">摇杆推满奔跑　·　右侧滑动环视　·　点按跳跃或互动</span>
     </div>
     <div class="play hud">
       <small class="shortcuts"><kbd>M</kbd> 地图　<kbd>Esc</kbd> 暂停</small>
@@ -68,7 +66,7 @@
       <div class="overline">THE VEILED ABBEY</div>
       <h2>探索暂停</h2>
       <p class="keys">WASD 移动　·　鼠标或方向键环视　·　Shift 奔跑<br>空格跳跃　·　E 互动　·　M 地图　·　Esc 暂停　·　V 声音　·　F 全屏</p>
-      <p class="touch">左侧摇杆移动　·　右侧滑动环视<br>前推摇杆时点按跳跃，靠近机关后点按提示互动。</p>
+      <p class="touch">左侧摇杆移动　·　右侧滑动环视<br>推满摇杆奔跑，靠近目标后点按提示互动。</p>
       <button id="resume" class="primary">继续探索</button>
       <button id="pauseMap">查看地图</button>
       <button id="retry">重新开始本章</button>
@@ -76,9 +74,14 @@
     <section class="overlay map">
       <div class="overline">FLOOR PLAN</div>
       <h2 id="mapTitle">修道院图志</h2>
+      <p id="mapHint"></p>
       <canvas id="plan" width="960" height="660" aria-label="本章地图，显示已走过的路线、目标与出口"></canvas>
       <div class="legend"><span>▲ 你的位置</span><span id="mapKey">◇ 未取铜印</span><span id="mapHunter" hidden>● 守钟人</span><span>▰ 已探索</span></div>
       <button id="closeMap">收起地图 <kbd class="keys">M</kbd></button>
+    </section>
+    <section class="film" aria-label="尾声">
+      <p id="caption"></p>
+      <button id="skipFilm">跳过 <kbd class="keys">Esc</kbd></button>
     </section>
     <section class="overlay won">
       <svg class="crest"><use href="#seal"/></svg>
@@ -86,7 +89,8 @@
       <h2 id="ending"></h2>
       <p><span id="story"></span><br><span id="results"></span></p>
       <button class="primary" id="next"></button>
-      <a href="ai-game.html#workshop" id="lab">训练第一章的迷宫与守钟人 ↗</a>
+      <button id="replay" hidden>重看尾声</button>
+      <a href="ai-game.html#abbey" id="lab">返回实验室 ↗</a>
     </section>
   </main>
 </body>

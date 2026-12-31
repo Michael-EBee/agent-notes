@@ -1,26 +1,24 @@
-import { createGame } from './core.js';
-import { campaign } from './levels.js';
-import { buildChallenge, challengeQuery, readChallenge } from './challenge.js';
-import { createWorld } from './world.js';
-import { drawPlan, drawCompass } from './map.js';
-import { createSound } from './sound.js';
+import { createGame, LAMP_RANGE } from './core.js?v=4';
+import { campaign } from './levels.js?v=4';
+import { createWorld } from './world.js?v=4';
+import { drawPlan, drawCompass } from './map.js?v=4';
+import { createSound } from './sound.js?v=4';
+import { EPILOGUE_SECONDS } from './finale.js?v=4';
 
 const $ = id => document.getElementById(id);
-const classic = window.GridWorldRL.PRESETS.maze.grid;
-const challenge = new URLSearchParams(location.search).has('gen')
-  ? buildChallenge(classic, readChallenge(location.search)) : null;
-const levels = campaign(challenge?.grid ?? classic);
-if (challenge) {
-  const { seed, gen, hunt, steps } = challenge;
-  levels[0].challenge = challenge;
-  $('switch-mode').href = 'maze.html';
-  $('switch-mode').textContent = '返回经典三章';
-  $('configure').href = $('lab').href = document.querySelector('.back').href =
-    'ai-game.html' + challengeQuery(challenge) + '#workshop';
-  const layout = gen ? '第 ' + gen + ' 代' : '原图';
-  $('premise').replaceChildren('种子 ' + seed + '　·　' + layout + '　·　寻印开门最短 ' + steps + ' 步',
-    document.createElement('br'), hunt ? '守钟人训练 ' + hunt + ' 轮。被追上将回到入口，保留铜印。' : '守钟人已关闭。寻回三枚铜印，开启北门。');
-}
+const levels = campaign();
+const story = [
+  ['铜印上的笔迹', '三枚铜印嵌入北门，拼出了父亲的字迹。「七年前，我把雾锁进了自己的影子。过桥时，别让它听见你的脚步。」'],
+  ['风中的残页', '桥头的旧旗里缝着半页钟谱。月落，星隐，日升。你认得这三个记号，小时候父亲用它们教你报时。'],
+  ['最后的嘱托', '三声钟响，父亲的声音从铜壁里传来。「守钟人是我的影子。去圣堂取破晓灯，照散它，我也就自由了。」'],
+  ['山谷的第一个清晨', '你带着破晓灯走出晨曦门。远处，村庄的窗户一扇接一扇亮了起来。'],
+];
+const hints = [
+  '拾齐三枚铜印。守钟人看见你时，绕过墙角甩开它。',
+  '往西找第一座断桥。它能听见脚步，躲到墙后停一停。',
+  '按月、星、日鸣钟。钟声会引来守钟人，借近道脱身。',
+  '去东北角取破晓灯。守钟人能穿墙，遇见红圈就转向。',
+];
 const sound = createSound(), canvas = $('world');
 let index = 0, level = levels[0], game = createGame(level);
 const keys = new Set(), touch = matchMedia('(pointer: coarse)');
@@ -31,7 +29,7 @@ let world, mode = 'title', audioOn = true, drag, yaw, pitch, seconds, stride, st
 let last = 0, time = 0, lastTitle = 0, lastHeading, lastRegion, actionTarget, noticeUntil = 0;
 let previousMapMode, openingTime, completedTime = 0, completedDistance = 0;
 let lastQuest, stepLength, landing;
-let captures = 0;
+let captures = 0, lastThreat, filmTime = 0;
 
 function notice(message, duration = 3) {
   $('notice').textContent = message;
@@ -54,9 +52,9 @@ function show(next) {
     }
   } else {
     if (document.pointerLockElement) document.exitPointerLock();
-    if (mode !== 'opening') sound.setPaused(true);
+    sound.setPaused(mode !== 'opening' && mode !== 'film');
     if (mode === 'map') drawPlan($('plan'),game,yaw);
-    const focus = { paused:'resume',map:'closeMap',won:'next' }[mode];
+    const focus = { paused:'resume',map:'closeMap',won:'next',film:'skipFilm' }[mode];
     if (focus) $(focus).focus({preventScroll:true});
   }
   last = performance.now();
@@ -70,19 +68,15 @@ function start(chapter) {
   game = createGame(level);
   yaw = level.yaw; pitch = level.pitch; seconds = stride = landing = 0;
   stepLength = 1.58;
-  lastHeading = lastRegion = lastQuest = actionTarget = undefined;
-  $('mapTitle').textContent = level.name + (level.challenge ? ' · ' + challenge.seed : '');
-  $('mapKey').textContent = ['◇ 未取铜印','═ 起跳处','◇ 未响的钟'][index];
+  lastHeading = lastRegion = lastQuest = actionTarget = lastThreat = undefined;
+  $('mapTitle').textContent = level.name;
+  $('mapKey').textContent = ['◇ 铜印','═ 断桥','◇ 钟　闸门随钟声开启','◇ 破晓灯'][index];
+  $('mapHint').textContent = hints[index];
   $('mapHunter').hidden = $('threat').hidden = !game.hunter;
   $('takeoff').hidden = true;
   sound.setEnabled(audioOn);
   show('play');
-  notice([
-    game.hunter ? '地图红点是守钟人　·　贴边绕开它' :
-      touch.matches ? '滑动环视　·　右上角可查看地图' : '沿回廊前进，在铁栏前左转',
-    touch.matches ? '推满摇杆向前，看到提示时点跳跃' : '按住 W 前进，看到起跳提示时按空格',
-    '依次鸣钟　·　月落，星隐，日升',
-  ][index],6);
+  notice($('mapHint').textContent,6);
   update(0);
 }
 function toggleMap() {
@@ -100,35 +94,51 @@ function interact() {
     const next = levels[index+1];
     const elapsed = next ? seconds : completedTime+seconds;
     const distance = next ? game.distance : completedDistance+game.distance;
-    $('chapter').textContent = '第' + '一二三'[index] + '章　·　' + level.name;
-    $('ending').textContent = level.ending;
-    $('story').textContent = level.story;
-    if (game.hunter) captures = game.captures;
-    $('results').textContent = (next ? '本章 ' : '三章共 ') + Math.floor(elapsed/60) + ' 分 ' + Math.floor(elapsed%60) + ' 秒　·　' + Math.round(distance) + ' 米'
-      + (challenge?.hunt && (game.hunter || !next) ? '　·　被追上 ' + captures + ' 次' : '');
+    $('chapter').textContent = '第' + '一二三四'[index] + '章　·　' + level.name;
+    $('ending').textContent = story[index][0];
+    $('story').textContent = story[index][1];
+    $('results').textContent = (next ? '本章 ' : '四章共 ') + Math.floor(elapsed/60) + ' 分 ' + Math.floor(elapsed%60) + ' 秒　·　' + Math.round(distance) + ' 米'
+      + '　·　被追上 ' + ((next ? 0 : captures)+game.captures) + ' 次';
+    $('replay').hidden = !!next;
     $('next').textContent = next ? '前往' + next.name : '从第一章再出发';
     $('lab').hidden = !!next;
     openingTime = 0;
     show('opening');
   } else if (result === 'locked') {
     if (level.id === 'abbey') notice('还缺少' + level.items.filter(item => !game.found.has(item.id)).map(item => item.name).join('、') + '铜印');
+    else if (level.id === 'sanctum') notice(game.found.has('relic') ? '守钟人仍在。用破晓灯照散它。' : '门上的凹槽里少了一盏灯。');
     else notice(level.id === 'bridge' ? '先越过两座断桥' : '门上刻着　·　月落，星隐，日升');
+  } else if (result === 'relic') {
+    sound.bell('sun');
+    $('mapHint').textContent = '灯声引来了守钟人。相距 ' + LAMP_RANGE + ' 米内、无遮挡时举灯。';
+    notice($('mapHint').textContent,6);
+  } else if (result === 'banished') {
+    yaw = Math.atan2(game.hunter.x-game.x,game.z-game.hunter.z);
+    pitch = .03;
+    sound.banish();
+    $('mapHunter').hidden = $('threat').hidden = true;
+    $('mapHint').textContent = '诅咒已解。沿西侧回廊，穿过晨曦门。';
+    notice('黑雾散尽。带上破晓灯，去西北角的晨曦门。',5);
   } else if (result && level.id === 'belfry') {
     sound.bell(game.strike.id);
     if (result === 'wrong') notice('钟声不合　·　下一口是' + level.items[game.found.size].name);
-    else notice(game.ready ? '三钟齐鸣，晨曦门已解锁' : '敲响了' + level.items[game.found.size-1].name);
+    else notice({ moon:'月闸落下，南廊相通。去东翼寻找星钟。', star:'星闸落下，北廊相通。去敲响日钟。', sun:'圣堂门已开。钟声里传来父亲的呼唤。' }[result],5);
   } else if (result) {
     sound.collect();
-    notice(game.ready ? '三印已齐，前往东北角的北门' : '已获得「' + level.items.find(item => item.id === result).name + '」铜印');
+    const seal = level.items.find(item => item.id === result);
+    notice(game.ready ? '三印已齐，前往东北角的北门' : '拾得' + seal.name + '铜印。背面刻着「' + {moon:'月落',star:'星隐',sun:'日升'}[result] + '」。');
   }
 }
 $('start').onclick = () => start(0);
 $('retry').onclick = () => start(index);
 $('next').onclick = () => {
+  captures += game.captures;
   completedTime += seconds;
   completedDistance += game.distance;
   start((index+1) % levels.length);
 };
+$('skipFilm').onclick = () => show('won');
+$('replay').onclick = startFilm;
 $('resume').onclick = () => show('play');
 $('pauseBtn').onclick = () => show('paused');
 $('mapBtn').onclick = $('pauseMap').onclick = $('closeMap').onclick = toggleMap;
@@ -170,7 +180,8 @@ document.addEventListener('keydown',e => {
   if (e.code === 'KeyM') toggleMap();
   if (e.code === 'KeyE') interact();
   if (e.code === 'Escape') {
-    if (mode === 'map') toggleMap();
+    if (mode === 'film') show('won');
+    else if (mode === 'map') toggleMap();
     else if (mode === 'play') show('paused');
     else if (mode === 'paused') show('play');
   }
@@ -221,18 +232,43 @@ joystick.onpointermove = e => {
 joystick.onlostpointercapture = () => { stick.id = null; stick.x = stick.y = 0; joystick.firstElementChild.style.transform = ''; };
 
 function region() {
-  if (level.id === 'bridge') {
-    if (game.bridge) return game.bridge === level.bridges[0] ? '西侧断桥' : '东侧断桥';
-    return game.r === 0 ? '钟楼门前' : game.r === 3 ? '云上石廊' : '悬雾断桥';
-  }
-  if (level.id === 'belfry') return game.c < 3 ? '西翼月堂' : game.c > 5 ? '东翼日堂' : '回声钟楼';
-  return game.wet ? '积水回廊' : game.r === 0 && game.c >= 7 ? '北门庭院' :
-    game.c <= 2 ? (game.r >= 4 ? '西侧回廊' : '月影礼拜堂') : game.c >= 6 ? '东侧花园' : '日晷中庭';
+  if (game.r === 0 && game.c === level.exit.c) return level.exit.name + '前';
+  if (game.wet) return '积水回廊';
+  if (game.bridge) return game.bridge === level.bridges[0] ? '西侧断桥' : '东侧断桥';
+  const wing = Math.floor(game.c*3/level.grid[0].length);
+  return [
+    ['月影礼拜堂','日晷中庭','落星花园'],
+    ['西侧石垒','云上石廊','东侧栈道'],
+    ['西翼月堂','日冕长廊','东翼星堂'],
+    ['归途回廊','无影中庭','燃灯祭坛'],
+  ][index][wing];
 }
 function quest() {
-  if (game.ready) return '前往' + (index === 0 ? '东北角的' : '') + level.exit.name;
+  if (game.ready) return '前往' + level.exit.name;
   if (level.id === 'bridge') return '跃过断桥　' + game.crossed.size + ' / 2';
-  return (level.id === 'abbey' ? '寻回铜印' : '月落 · 星隐 · 日升') + '　' + game.found.size + ' / 3';
+  if (level.id === 'belfry') return '敲响' + level.items[game.found.size].name + '　' + game.found.size + ' / 3';
+  if (level.id === 'sanctum') return game.found.has('relic') ? '举灯驱散守钟人' : '取得破晓灯';
+  return '寻回铜印　' + game.found.size + ' / 3';
+}
+function threat() {
+  const h = game.hunter;
+  if (!h || game.banishedAt !== null) return;
+  const target = h.intercept ?? h;
+  const distance = Math.round(Math.hypot(target.x-game.x,target.z-game.z));
+  const labels = {
+    search:'巡查中', chase:'已锁定你', investigate:'正在搜寻', listen:h.memory === Infinity ? (index === 2 ? '正赶往钟声处' : '听见了灯鸣') : '听见了脚步',
+    warn:'即将穿墙 · 红圈距你', phase:'正在穿墙 · 红圈距你',
+  };
+  const state = h.delay ? 'delay' : h.recovery ? 'recovery' : h.mode;
+  const text = h.delay ? '守钟人将在 ' + Math.ceil(h.delay) + ' 秒后出发' :
+    h.intercept ? labels[state] + ' ' + distance + ' 米' :
+    (h.recovery ? '短暂停滞' : labels[state]) + '　·　' + distance + ' 米';
+  if (state !== lastThreat) {
+    if (state === 'chase' || state === 'warn') sound.alert(state === 'warn');
+    $('threat').dataset.state = lastThreat = state;
+  }
+  if ($('threat').textContent !== text) $('threat').textContent = text;
+  $('threat').classList.toggle('near', !h.delay && (distance < 10 || h.visible || state === 'warn' || state === 'phase'));
 }
 function update(dt) {
   seconds += dt;
@@ -240,28 +276,22 @@ function update(dt) {
   look(held('ArrowRight')-held('ArrowLeft'),held('ArrowDown')-held('ArrowUp'),dt*1.89);
   const forward = held('KeyW')-held('KeyS')-stick.y;
   const right = held('KeyD')-held('KeyA')+stick.x;
-  const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const running = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x,stick.y) > .9;
   const speed = running ? 5.9 : 3.55;
   const travel = dt*speed/Math.max(1,Math.hypot(right,forward));
   const crossed = game.crossed.size;
   const moved = game.move((forward*sin(yaw)+right*cos(yaw))*travel,(right*sin(yaw)-forward*cos(yaw))*travel,dt);
-  if (game.hunter) {
-    const {x,z,delay} = game.hunter;
-    const distance = Math.round(Math.hypot(x-game.x,z-game.z));
-    const warning = delay ? '守钟人将在 ' + Math.ceil(delay) + ' 秒后出发' : '守钟人　·　' + distance + ' 米';
-    if ($('threat').textContent !== warning) $('threat').textContent = warning;
-    $('threat').classList.toggle('near', !delay && distance < 10);
-  }
+  threat();
   if (game.caught) {
     clearInput();
     yaw = level.yaw; pitch = level.pitch; stride = landing = 0;
-    notice('被追上了！已回到入口，铜印保留', 4);
+    notice('被追上了。已回到入口，本章进度保留。', 4);
   } else if (game.respawned) {
     clearInput();
     pitch = -.24;
     notice('已回到断桥前　·　保持前进，等提示再跳',4);
   } else if (game.crossed.size > crossed) {
-    notice(game.ready ? '沿木桥直行，前往钟楼门' : '穿过东侧石廊，再向北走',4);
+    notice(game.ready ? '越过双桥。向西折返，前往钟楼门。' : '旗上绣着「月落」。穿过石廊，去东侧断桥。',4);
   }
   if (game.landed) {
     sound.land(game.surface,running);
@@ -293,7 +323,8 @@ function update(dt) {
     actionTarget = near;
     $('action').hidden = !near;
     if (near) $('action').querySelector('span').textContent = near === level.exit ?
-      (game.ready ? '开启' : '检查') + near.name : level.id === 'belfry' ? '敲响' + near.name : '拾取' + near.name + '铜印';
+      (game.ready ? '开启' : '检查') + near.name : near.id === 'cast' ? near.name :
+      level.id === 'belfry' ? '敲响' + near.name : '拾取' + near.name + (level.id === 'abbey' ? '铜印' : '');
   }
   if (yaw !== lastHeading) { drawCompass($('compass'),yaw); lastHeading = yaw; }
   const bob = reduced || !game.grounded ? 0 : (moved ? .026*sin(stride*PI*2) : 0) - .078*sin(PI*landing/.21);
@@ -304,10 +335,27 @@ function revealGate(dt) {
   const turn = reduced ? 1 : Math.min(1,openingTime/.7);
   const slide = turn*turn*(3-2*turn);
   const opening = Math.max(0,Math.min(1,(openingTime-.45)/1.45));
-  const shot = { x:game.x+(level.exit.x-game.x)*slide, z:game.z+(.68-game.z)*slide, found:game.found };
+  const shot = { x:game.x+(level.exit.x-game.x)*slide, z:game.z+(.68-game.z)*slide, found:game.found, distance:game.distance };
   const angle = Math.atan2(sin(yaw),cos(yaw));
   world.draw(shot,angle*(1-slide),pitch+(.1-pitch)*slide,time+openingTime,0,opening*opening*(3-2*opening));
-  if (mode === 'opening' && openingTime >= 2.42) show('won');
+  if (mode === 'opening' && openingTime >= 2.42) {
+    if (index === levels.length-1) startFilm();
+    else show('won');
+  }
+}
+function startFilm() {
+  filmTime = 0;
+  show('film');
+  sound.bell('sun');
+  playFilm(0);
+}
+function playFilm(dt) {
+  filmTime = Math.min(EPILOGUE_SECONDS, filmTime+dt);
+  world.film(filmTime);
+  const caption = filmTime < 5 ? '最后一声钟响，影子松开了钟绳。' :
+    filmTime < 11 ? '七年来，山谷的雾第一次散开。' : '「天亮了。回家吧。」';
+  if ($('caption').textContent !== caption) $('caption').textContent = caption;
+  if (filmTime >= EPILOGUE_SECONDS) show('won');
 }
 
 function render(now) {
@@ -316,10 +364,12 @@ function render(now) {
   last = now;
   if (mode === 'play') { time += dt; update(dt); }
   else if (mode === 'opening') revealGate(dt);
+  else if (mode === 'film') playFilm(dt);
   else if (mode === 'title' && (!lastTitle || (!reduced && now-lastTitle > 59))) {
     const t = reduced ? 0 : (now-startTime)/1000;
     const narrow = innerWidth < innerHeight;
-    world.draw({ x:-1.4,z:36.6,found:game.found },(narrow ? 1.5 : 1.22)+.018*sin(t*.28),narrow ? .22 : .105,t,0);
+    const angle = level.yaw - (narrow ? .06 : .24);
+    world.draw({ x:game.x-1.05,z:game.z+.72,found:game.found },angle+.018*sin(t*.28),narrow ? .22 : .105,t,0);
     lastTitle = now;
   }
   requestAnimationFrame(render);
@@ -333,13 +383,14 @@ canvas.addEventListener('webglcontextlost',failed);
 window.addEventListener('resize',() => {
   if (!world) return;
   world.resize(); lastTitle = 0;
-  if (game.won) revealGate(0);
+  if (mode === 'film' || (mode === 'won' && index === levels.length-1)) world.film(filmTime);
+  else if (game.won) revealGate(0);
   else if (mode !== 'title') world.draw(game,yaw,pitch,time,0);
 });
 try {
   world = await createWorld(canvas,level);
   startTime = performance.now();
   render(startTime);
-  $('start').textContent = challenge ? '进入训练迷宫' : '进入修道院';
+  $('start').textContent = '进入修道院';
   $('start').disabled = false;
 } catch (error) { failed(); console.error(error); }

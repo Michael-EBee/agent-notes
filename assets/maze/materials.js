@@ -17,10 +17,11 @@ export async function loadTextures(T) {
 export function createMaterials(T, level, reflection, textures) {
   const { grid } = level;
   const canvas = document.createElement('canvas');
-  canvas.width = 768; canvas.height = 576;
+  const width = grid[0].length*6+6, depth = grid.length*6+6;
+  canvas.width = width*12; canvas.height = depth*12;
   const ctx = canvas.getContext('2d');
-  ctx.scale(12, 12); ctx.translate(5, 6);
-  ctx.fillStyle = '#f00000'; ctx.fillRect(-5, -6, 64, 48);
+  ctx.scale(12, 12); ctx.translate(6, 6);
+  ctx.fillStyle = '#f00000'; ctx.fillRect(-6, -6, width, depth);
   for (let r = -1; r <= grid.length; r++) for (let c = -1; c <= grid[0].length; c++) {
     const tile = grid[r]?.[c] ?? 1;
     if (tile !== 1 && tile !== 4) continue;
@@ -85,7 +86,7 @@ export function createMaterials(T, level, reflection, textures) {
           vec4 tex = texture2D(albedo, st);
           vec3 ray = pos - cameraPosition;
           vec3 look = normalize(ray);
-          vec3 lm = texture2D(atlas, (pos.xz + vec2(5.,6.)) / vec2(64.,48.)).rgb;
+          vec3 lm = texture2D(atlas, (pos.xz + vec2(6.)) / vec2(${width}.,${depth}.)).rgb;
           float sky = smoothstep(0.,5.7,pos.y);
           float ao = mix(lm.r, 1., sky);
           vec3 col = tex.rgb * tint;
@@ -144,10 +145,13 @@ export function createMaterials(T, level, reflection, textures) {
           #elif defined(BELFRY)
             fog = vec3(.24,.294,.422);
             col *= vec3(.83,.89,1.06);
+          #elif defined(SANCTUM)
+            fog = mix(vec3(.245,.192,.30),vec3(.9,.50,.236),pow(max(0.,-look.z),5.)*.72);
+            col *= vec3(.98,.80,.92);
           #endif
           fog += .12 * smoothstep(2., 15., height);
           #ifdef FLOOR
-            haze = max(haze, smoothstep(1.,7.,max(max(-3.-pos.z,pos.z-39.),max(-3.-pos.x,pos.x-57.))));
+            haze = max(haze, smoothstep(1.,7.,max(max(-3.-pos.z,pos.z-${depth-9}.),max(-3.-pos.x,pos.x-${width-9}.))));
           #endif
           gl_FragColor = vec4(mix(col, fog, haze),1.);
         }`,

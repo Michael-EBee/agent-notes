@@ -2,11 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PRESETS, TILE, cloneGrid } = require('../assets/ai-game-rl');
 const grid = PRESETS.maze.grid;
-let createGame, CELL, RELICS, EXIT, bridge, belfry;
+let createGame, CELL, RELICS, EXIT, bridge, belfry, sanctum;
 test.before(async () => {
   ({ createGame, CELL, RELICS, EXIT } = await import('../assets/maze/core.js'));
   const { campaign } = await import('../assets/maze/levels.js');
-  [, bridge, belfry] = campaign(grid);
+  [, bridge, belfry, sanctum] = campaign();
 });
 
 function walk(game, route) {
@@ -97,11 +97,12 @@ function travel(game, dx, dz, speed = 3.55, fps = 60) {
 
 test('both bridges require a jump and can be cleared walking or running across frame rates', () => {
   for (const [speed, fps] of [[3.55, 60], [3.55, 10], [5.9, 30]]) {
-    const game = createGame(bridge);
+    // Isolate the rail and jump physics. topology.test.js also runs this with pursuit.
+    const game = createGame({ ...bridge, challenge:{ hunt:0 } });
     const go = (dx, dz) => travel(game, dx, dz, speed, fps);
     assert.equal(game.surface, 'stone');
     for (const [i, span] of bridge.bridges.entries()) {
-      if (i) go(24, 0);
+      walk(game, i ? 'ENEEENNEEEE' : 'WWNNWW');
       go(0, -14); // Even sprinting through the gap must return us to its near side.
       assert.equal(game.respawned, true);
       assert.equal(game.x, span.x);
@@ -117,6 +118,7 @@ test('both bridges require a jump and can be cleared walking or running across f
       assert.equal(game.grounded, true);
       assert.equal(game.crossed.size, i + 1);
     }
+    walk(game, 'NWWSWWNWWWW');
     go(0, -1);
     assert.equal(game.interact(), 'won');
     game.reset();
@@ -127,43 +129,81 @@ test('both bridges require a jump and can be cleared walking or running across f
 
 test('bridge rails prevent sidestepping the gap and a short jump drops back to takeoff side', () => {
   const game = createGame(bridge);
+  walk(game, 'WWNNWW');
   travel(game, 0, -6);
   travel(game, 6, 0);
-  assert.ok(game.x < 20);
+  assert.ok(game.x < bridge.bridges[0].x+1.75);
   game.jump();
   travel(game, 0, -3.5);
   assert.ok(game.height < 0);
   assert.equal(game.jump(), false);
   game.move(0, 0, .6);
   assert.equal(game.respawned, true);
-  assert.ok(game.z > 27 && game.grounded);
+  assert.ok(game.z > bridge.bridges[0].z && game.grounded);
   assert.equal(game.crossed.size, 0);
 });
 
-test('the belfry preserves correct strikes after a mistake and opens only in inscription order', () => {
+test('wrong notes preserve progress, and only the correct bell opens its shortcut', () => {
   const game = createGame(belfry);
-  const go = (dx, dz) => travel(game, dx, dz);
-  go(0, -18);
-  go(1.5, 0); // Pass beside the centre bell on the way to the gate.
-  go(0, -19);
+  const [moon,star] = belfry.shortcuts;
+  const tile = ({r,c}) => game.level.grid[r][c];
+  const at = ({r,c}) => { game.z = r*CELL; game.x = c*CELL; };
+  at(belfry.exit);
+  game.move(0,-1);
   assert.equal(game.interact(), 'locked');
-  go(0, 19);
-  go(-19.5, 0);
+  at({r:moon.r,c:moon.c-1});
+  game.move(CELL,0);
+  assert.equal(game.c, moon.c-1);
+  at(belfry.items[0]);
   assert.equal(game.interact(), 'moon');
   assert.equal(game.interact(), null);
-  go(36, 0);
+  assert.deepEqual([tile(moon),tile(star)], [0,1]);
+  at({r:moon.r,c:moon.c-1});
+  walk(game,'EE');
+  at(belfry.items[2]);
   assert.equal(game.interact(3), 'wrong');
   assert.deepEqual(game.strike, { id: 'sun', time: 3, correct: false });
   assert.deepEqual([...game.found], ['moon']);
-  go(-18, 0);
-  go(0, -6);
+  assert.equal(tile(star),1);
+  at(belfry.items[1]);
   assert.equal(game.interact(), 'star');
-  go(0, 6);
-  go(18, 0);
+  assert.equal(tile(star),0);
+  at(belfry.items[2]);
   assert.equal(game.interact(), 'sun');
-  go(-16.5, 0);
-  go(0, -19);
+  at(belfry.exit);
+  game.move(0,-1);
   assert.equal(game.interact(), 'won');
   game.reset();
   assert.deepEqual([game.found.size, game.strike, game.won], [0, null, false]);
+  assert.deepEqual([tile(moon),tile(star)], [1,1]);
+  assert.ok(belfry.shortcuts.every(({r,c}) => belfry.grid[r][c] === 1));
+});
+
+test('the lamp requires an exposed target within range and permanently stops the hunt', () => {
+  const game = createGame(sanctum);
+  game.x = sanctum.exit.x; game.z = -1;
+  assert.equal(game.interact(), 'locked');
+  game.x = 66; game.z = 12;
+  assert.equal(game.interact(), 'relic');
+  assert.ok(!game.ready);
+  const h = game.hunter;
+  Object.assign(h, { x:66,z:0 }); // behind the northern wall, 12 metres away
+  assert.equal(game.interact(), null);
+  h.x = 53; h.z = 12;
+  assert.equal(game.interact(), null);
+  h.x = 54; h.mode = 'phase';
+  assert.equal(game.interact(), null);
+  h.mode = 'chase';
+  assert.equal(game.interact(8), 'banished');
+  assert.equal(game.banishedAt, 8);
+  assert.equal(game.interact(), null);
+  assert.ok(game.ready);
+  game.move(0,0,15);
+  assert.equal(game.captures, 0);
+  assert.equal(h.x,54);
+  game.x = sanctum.exit.x; game.z = -1;
+  assert.equal(game.interact(), 'won');
+  game.reset();
+  assert.equal(game.banishedAt, null);
+  assert.ok(!game.ready && game.hunter && !game.found.size);
 });

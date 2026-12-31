@@ -1,9 +1,10 @@
-import { CELL } from './core.js';
+import { CELL } from './core.js?v=4';
 import { createArchitecture } from './architecture.js';
-import { loadTextures, createMaterials } from './materials.js';
-import { buildBridges } from './bridges.js';
-import { buildBelfry } from './belfry.js';
-import { buildWarden } from './warden.js';
+import { loadTextures, createMaterials } from './materials.js?v=4';
+import { buildBridges } from './bridges.js?v=4';
+import { buildBelfry } from './belfry.js?v=4';
+import { buildWarden } from './warden.js?v=4';
+import { buildSanctum, buildEpilogue } from './finale.js?v=4';
 
 const { PI, sin, cos } = Math;
 const half = CELL / 2;
@@ -15,25 +16,33 @@ export async function createWorld(canvas, firstLevel) {
   const textures = await loadTextures(T);
   // Keep one WebGL context and one copy of the textures, even after replaying.
   const scenes = new Map();
-  let active;
+  let active, epilogue;
+  function film(t) {
+    epilogue ??= buildEpilogue(T,renderer,textures);
+    epilogue(t);
+  }
   function load(level) {
     if (!scenes.has(level)) scenes.set(level, buildScene(T, renderer, reflection, textures, level));
     active = scenes.get(level);
     active.resize();
   }
   load(firstLevel);
-  return { load, draw: (...args) => active.draw(...args), resize: () => active.resize() };
+  return { load, film, draw: (...args) => active.draw(...args), resize: () => active.resize() };
 }
 
 function buildScene(T, renderer, reflection, textures, level) {
-  const { grid, exit } = level;
+  // Build the passage behind each portcullis once. The animated ironwork seals it until the bell rings.
+  const { exit } = level;
+  const grid = level.grid.map(row => row.slice());
+  for (const { r,c } of level.shortcuts ?? []) grid[r][c] = 0;
+  const width = grid[0].length*CELL, depth = grid.length*CELL;
   const canvas = renderer.domElement;
   const abbey = level.id === 'abbey', bridge = level.id === 'bridge';
-  const challenge = abbey && level.challenge;
+  const sanctum = level.id === 'sanctum';
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(68, 1, .055, 110);
   scene.background = new T.Color(0xa2b1b4);
   scene.fog = new T.FogExp2(0x849699, .044);
-  const { materials: m, pool, clock, size, woodland } = createMaterials(T, level, reflection.texture, textures);
+  const { materials: m, pool, clock, size, woodland } = createMaterials(T, { ...level,grid }, reflection.texture, textures);
   let seed = 21643;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const batches = new Map();
@@ -50,11 +59,11 @@ function buildScene(T, renderer, reflection, textures, level) {
     batches.get(key).matrices.push(matrix.setPosition(x, y, z));
   }
   const architecture = createArchitecture(T, add, m);
-  const floorGeo = new T.PlaneGeometry(90, 74).rotateX(-PI / 2);
+  const floorGeo = new T.PlaneGeometry(width+24, depth+24).rotateX(-PI / 2);
   const uv = floorGeo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 15, uv.getY(i) * 74 / 6);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (width+24)/6, uv.getY(i) * (depth+24)/6);
   const floor = new T.Mesh(floorGeo, m.floor);
-  floor.position.set(27, 0, 18);
+  floor.position.set((width-CELL)/2, 0, (depth-CELL)/2);
   if (!bridge) scene.add(floor);
 
   const glowCanvas = document.createElement('canvas');
@@ -153,37 +162,32 @@ function buildScene(T, renderer, reflection, textures, level) {
   const arches = [];
   for (let r = 0; r < grid.length; r++) for (let c = 0; c < grid[r].length; c++) {
     if (!open(r,c) || bridge) {
-      if (challenge && (3*c+r)%5 === 0) architecture.tower(c*CELL,r*CELL);
+      if (!bridge && (3*c+2*r)%11 === 0) architecture.tower(c*CELL,r*CELL);
       continue;
     }
     for (const [dr,dc,yaw] of [[-1,0,0],[0,1,-PI/2],[1,0,PI],[0,-1,PI/2]]) {
       if (open(r+dr,c+dc)) {
         // Put each arch on a passage, with its pillars against the walls of a narrow bay.
-        if (challenge && dc+dr > 0 && (narrow(r,c,dr,dc) || narrow(r+dr,c+dc,dr,dc))) {
+        if (dc+dr > 0 && (narrow(r,c,dr,dc) || narrow(r+dr,c+dc,dr,dc)) &&
+            ((r+c)%3 !== 1 || grid[r][c] === 2 || grid[r+dr][c+dc] === 2)) {
           arches.push([c*CELL+half*dc,r*CELL+half*dr,dc]);
         }
         continue;
       }
       const gate = r === exit.r && c === exit.c && dr === -1;
-      const entrance = abbey && r === 6 && c <= 2;
-      if (!abbey && r === 3 && (c === 1 || c === 7) && dr === -1) {
-        bay(c*CELL, r*CELL-half, 0, false, false, false);
-        continue;
-      }
-      const fence = (entrance && dc === 1) || (!gate && !entrance && (r+dr < 0 || c+dc < 0 || r+dr > 6 || c+dc > 9) && rand() < .36);
-      const window = !gate && (entrance ? (dr === 1 && c === 1) || (dr === -1 && c === 0) : rand() < .36);
-      const lamp = !gate && !fence && (entrance ? c === 1 && dr === -1 || c === 2 && dr === 1 : rand() < .23);
+      const entrance = abbey && r >= grid.length-4 && c === grid.at(-1).indexOf(2);
+      const chapel = level.items.some(item => r === item.r && c === item.c);
+      const outside = grid[r+dr]?.[c+dc] == null;
+      const fence = !gate && !chapel && outside && (entrance ? dc === 1 : rand() < .32);
+      const window = !gate && !chapel && (entrance ? (r+c)%2 === 0 : rand() < .3);
+      const lamp = !gate && !fence && !chapel && (entrance ? (r+c)%2 !== 0 : rand() < .24);
       if (!gate) bay(c*CELL+half*dc, r*CELL+half*dr, yaw, fence, window, lamp);
-      if (challenge && !gate && !lamp && (r+2*c+dr+dc*3)%7 === 0) {
+      if (!gate && !lamp && !chapel && (entrance || (r+2*c+dr+dc*3)%7 === 0)) {
         candles(c*CELL+2.35*dc,r*CELL+2.35*dr);
       }
     }
   }
-  if (abbey) for (const [x,z,across] of challenge ? arches : [
-    [3.6,36,1],[9,36,1],[12,33],[12,27],[5,24,1],[0,20],[0,9],[8,0,1],[12,7],[16,12,1],
-    [24,7],[24,16],[24,23],[28,0,1],[40,0,1],[44.5,0,1],[32.5,12,1],[39,18,1],[48,9],
-    [39,36,1],[27,30,1],[20,30,1],
-  ]) {
+  for (const [x,z,across] of arches) {
     const yaw = across ? PI/2 : 0;
     architecture.arch(x,z,yaw);
     for (const side of [-1,1]) pool(x+side*2.65*cos(yaw),z-side*2.65*sin(yaw),1.5);
@@ -191,34 +195,29 @@ function buildScene(T, renderer, reflection, textures, level) {
   const openGate = architecture.gate(exit.x,-3,0,scene);
   const daylight = halo(exit.x,1.72,-2.58,9,0xffe7ac);
   for (const s of [-1,1]) lantern(exit.x+s*2.25,-2.62,0);
-  if (abbey) for (const [x,z,yaw] of [[21,36,-PI/2],[49,-13,0],[6,9,0],[30,19,PI/2],[42,8,-PI/2],[37,24.5,0],[-8,27,PI/2]]) {
-    if (challenge && x >= 0 && z >= 0) continue;
-    architecture.tower(x,z,yaw);
+  if (!bridge) {
+    architecture.tower(exit.x-6,-9);
+    architecture.tower(exit.x+6,-9);
+    for (const s of [-1,1]) {
+      for (let x = 0; x < width; x += 16) add(plane,m.thorn,x,5,s<0 ? -8 : depth+2,0,18,14,1);
+      for (let z = 0; z < depth; z += 16) add(plane,m.thorn,s<0 ? -8 : width+2,5,z,PI/2,18,14,1);
+    }
   }
-  if (abbey) for (const [x,z,w,yaw] of challenge ? [
-    [-6,5,16,PI/2],[-6,19,15,PI/2],[60,30,16,PI/2],[60,8,15,PI/2],
-    [9,42,18,0],[34,41,16,0],[15,-5,18,0],[32,-6,18,0],
-  ] : [[17.6,32.2,16,1.4],[8,41,13,-1],[3,29,11,1.2],[16,-4,13,0],
-    [-5,3,16,.98],[17,17,12,0],[24,35,14,.5],[32,5,15,1.2],[10,20,14,.2],[40,13,15,-.8],
-    [44,24,13,1],[59,31,16,1],[36,42,14,-1.1],[51,-7.5,15,.1],[-5,14,12,.92],[43.25,30.5,11,.7]]) {
-    add(plane,m.thorn,x,w*.4-.3,z,yaw,w,w*.8,1);
-  }
-  if (abbey && !challenge) for (const [x,z] of [[3.02,38.14],[3.9,33.88],[8.52,34],[14.13,24.7],[19,13.93],[2,1.8],
-    [25.96,16],[43.6,37.9],[14,30],[46,3.4],[52.3,-2.38],[55.78,-2.36]]) candles(x,z);
 
   const glint = new T.DirectionalLight(0xffecd5,3.7);
   glint.position.set(4,7,5);
   scene.add(glint,new T.HemisphereLight(0xffeac6,0x895925,1.7));
   const brass = new T.MeshPhongMaterial({ color:0xe3a347, emissive:0x653612, specular:0xfff2bf, shininess:24 });
   const inlay = new T.MeshBasicMaterial({ color:0xffe29a });
-  const detail = { T,scene,add,m,architecture,halo,candles,lantern,pool,cube,cylinder,plane,level };
+  const detail = { T,scene,add,m,architecture,halo,candles,lantern,pool,cube,cylinder,plane,level,camera,glowMap };
   let animate;
   if (bridge) animate = buildBridges(detail);
-  if (level.id === 'belfry') {
-    architecture.tower(18,-8,0);
-    architecture.tower(30,-8,0);
-    animate = buildBelfry(detail);
+  if (level.id === 'belfry') animate = buildBelfry(detail);
+  if (sanctum) {
+    scene.fog.color.set(0x453247);
+    animate = buildSanctum(detail);
   }
+  let warden;
   const relics = (abbey ? level.items : []).map(({ x,z,yaw,id }) => {
     pool(x,z,1.6);
     for (const [radius,h,y,mat] of [[.66,.14,.07,m.dark],[.56,.11,.19,m.trim],[.45,.18,.3,m.dark],
@@ -281,13 +280,17 @@ function buildScene(T, renderer, reflection, textures, level) {
           color += vec3(1.,.82,.53)*smoothstep(.99924,.99934,sun);
         #elif defined(BELFRY)
           color *= vec3(.42,.50,.68);
+        #elif defined(SANCTUM)
+          sun = max(0.,dot(v,normalize(vec3(.12,.18,-1.))));
+          color = mix(color*vec3(.53,.4,.65),vec3(1.,.58,.31),pow(sun,4.));
+          color += vec3(1.,.82,.56)*smoothstep(.998,.9982,sun);
         #endif
         gl_FragColor = vec4(color+vec3(.54,.39,.215)*pow(sun,9.)+pow(sun,220.)*.44,1.);
       }`,
   }));
   scene.add(sky);
   const specks = new T.BufferGeometry(), dots = [];
-  for (let i = 0; i < 2900; i++) dots.push(rand()*62-4,rand()*7,rand()*46-5);
+  for (let i = 0; i < 2900; i++) dots.push(rand()*width-3,rand()*7,rand()*depth-3);
   specks.setAttribute('position',new T.Float32BufferAttribute(dots,3));
   const dust = new T.Points(specks,new T.PointsMaterial({
     map:glowMap, color:0xffeacc, size:.076, transparent:true, opacity:.68, depthWrite:false, blending:T.AdditiveBlending,
@@ -315,7 +318,8 @@ function buildScene(T, renderer, reflection, textures, level) {
       light.visible = d < 26;
       light.material.opacity = (.8+.06*sin(t*4+i)+.036*sin(t*9+i)) * Math.min(1,(26-d)/15);
     }
-    if (challenge && game.hunter && !animate) animate = buildWarden(T,scene,glowMap);
+    if (game.hunter && !warden) warden = buildWarden(T,scene,glowMap);
+    warden?.(game,t);
     animate?.(game,t);
     openGate(opening);
     daylight.visible = opening > 0;

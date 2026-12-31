@@ -1,7 +1,7 @@
-import { evolveMaze } from './evolve.js';
+import { evolveMaze } from './evolve.js?v=4';
 import { trainHunter } from './hunter.js';
 
-// A short recipe is enough to rebuild the same layout and Q table on either page.
+// The workshop query reproduces its teaching grid and Q table independently of the game.
 export const generations = [0, 4, 12, 24];
 export const rounds = [0, 10, 20, 100];
 

@@ -1,5 +1,5 @@
 // A raised crossing over the centre aisle, with a matching rose in each bell chapel.
-export function buildBelfry({ T, scene, add, m, architecture, halo, candles, pool, cube, cylinder, level }) {
+export function buildBelfry({ T, scene, add, m, halo, candles, pool, cube, cylinder, level }) {
   const { PI, sin, cos, exp } = Math;
   scene.fog.color.set(0x3d4b6c);
   const bronze = new T.MeshPhongMaterial({
@@ -14,12 +14,16 @@ export function buildBelfry({ T, scene, add, m, architecture, halo, candles, poo
     uniforms: { mosaic: m.glass[0].uniforms.albedo },
     vertexShader: `
       varying vec2 p;
+      varying vec3 hue;
       void main() {
         p = uv*2.-1.;
+        float x = instanceMatrix[3].x;
+        hue = x > 60. ? vec3(1.35,.73,1.19) : x > 46. ? vec3(1.84,.95,.45) : vec3(.83,1.07,1.19);
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
       varying vec2 p;
+      varying vec3 hue;
       uniform sampler2D mosaic;
       void main() {
         // Fold the stained glass into twelve pointed lights and twelve border roundels.
@@ -32,7 +36,7 @@ export function buildBelfry({ T, scene, add, m, architecture, halo, candles, poo
         vec3 tint = (leaf<0. || r<.194) ? vec3(.42,1.09,1.36) : vec3(.55,.53,.87);
         if (roundel<0. || abs(r-.932)<.036 || abs(r-.152)<.026) tint=vec3(1.65,.91,.37);
         float lead = min(min(abs(leaf),abs(roundel)),min(abs(r-.89),abs(r-.21)));
-        vec3 lit = (sampleColor*1.36+.19)*tint;
+        vec3 lit = (sampleColor*1.36+.19)*tint*hue;
         #ifdef PROJECTION
           gl_FragColor = vec4(lit,.19*smoothstep(.003,.034,lead)*(1.-smoothstep(.76,1.,r)));
         #else
@@ -45,30 +49,68 @@ export function buildBelfry({ T, scene, add, m, architecture, halo, candles, poo
     uniforms: glass.uniforms, vertexShader: glass.vertexShader, fragmentShader: glass.fragmentShader,
     defines: { PROJECTION: 1 }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
   });
-  function window(x, y, z, radius) {
+  function window(x, y, z, radius, light = 0x6ebbea) {
     add(surround,m.dark,x,y,z-.206,0,radius,radius,.4);
     add(rose,glass,x,y,z,0,radius,radius,1);
     add(tracery,m.trim,x,y,z,0,radius,radius,radius);
     add(tracery,bronze,x,y,z+.024,0,radius*.231,radius*.231,radius*.45);
     add(footprint,projection,x,.008,z+1.3*y,0,radius,1,radius*1.64);
-    halo(x,y,z+.18,4.2*radius,0x6ebbea);
+    halo(x,y,z+.18,4.2*radius,light);
   }
-  architecture.arch(24,14.6);
-  add(cube,m.stone,24,7.77,14.58,0,6.2,4.92,.53);
-  add(cube,m.trim,24,10.26,14.58,0,6.9,.24,.87);
-  window(24,7.86,14.89,2.04);
-  for (const s of [-1,1]) {
-    const x = 24 + s*3;
-    architecture.arch(x,18,PI/2);
-    add(cube,m.stone,x,6.38,18,PI/2,18,1.91,.48);
-    for (const z of [9,14.6,21,27]) {
-      add(cube,m.stone,x,7.51,z,0,.69,4.49,.78);
-      add(cube,m.trim,x,9.7,z,0,.82,.2,.91);
-      add(cylinder,m.dark,x,10.21,z,0,.19,.83,.19);
+  // A high rose above the entrance arcade, and a smaller one behind each casting.
+  const startX = level.grid.at(-1).indexOf(2)*6;
+  const startZ = (level.grid.length-1)*6-9;
+  add(cube,m.stone,startX,7.77,startZ,0,6.2,4.92,.53);
+  add(cube,m.trim,startX,10.26,startZ,0,6.9,.24,.87);
+  window(startX,7.86,startZ+.31,2.04);
+  const cloth = new T.ShapeGeometry(new T.Shape([
+    [-.49,0],[.49,0],[.49,-2.86],[0,-3.46],[-.49,-2.86],
+  ].map(p => new T.Vector2(...p))));
+  const thread = new T.MeshBasicMaterial({ color:0xe6b95e });
+  for (const { id,x,z,r } of level.items) {
+    const [color,light] = { moon:[0x124e74,0x72dbff], star:[0x5c255e,0xd392ff], sun:[0x902d1a,0xff943d] }[id];
+    const fabric = new T.MeshPhongMaterial({ color, emissive:color, emissiveIntensity:.26 });
+    const wall = r*6-2.53;
+    const crest = emblem(id);
+    window(x,3.92,wall-.16,1.29,light);
+    for (const side of [-1,1]) {
+      const rail = x+side*1.97;
+      add(cube,bronze,rail,4.98,wall,0,1.3,.09,.11);
+      add(cloth,fabric,rail,4.96,wall,0,1,1,1);
+      for (const edge of [-1,1]) add(cube,thread,rail+edge*.416,3.52,wall+.01,0,.023,2.87,.012);
+      add(crest,thread,rail,3.22,wall+.03,0,1.48,1.48,1);
+      candles(x+side*2.18,z+.35);
     }
-    for (const z of [22,26,33.7]) candles(24 + s*2.31,z);
-    window(24+s*18,3.59,15.29,1.36);
   }
+
+  // One grating at each end of a shortcut, aligned with its collision boundary.
+  const gates = level.shortcuts.map(({ r,c,key }) => {
+    const bars = new T.Group();
+    const rod = new T.BoxGeometry(.085,5.62,.085);
+    const beam = new T.BoxGeometry(.14,.13,6);
+    const crest = new T.MeshBasicMaterial({ color: key === 'moon' ? 0xb6ddff : 0xffd592, side:T.DoubleSide });
+    for (const s of [-1,1]) {
+      const x = c*6+s*3, z = r*6;
+      for (let i = -8; i <= 8; i++) {
+        const bar = new T.Mesh(rod,iron);
+        bar.position.set(x,2.8,z+i*.35);
+        bars.add(bar);
+      }
+      for (const y of [.31,1.35,2.45,4.1]) {
+        const bar = new T.Mesh(beam,gilt);
+        bar.position.set(x,y,z);
+        bars.add(bar);
+      }
+      const seal = new T.Mesh(emblem(key),crest);
+      seal.scale.setScalar(2.3);
+      seal.position.set(x+s*.13,1.9,z);
+      seal.rotation.y = s*PI/2;
+      bars.add(seal);
+      pool(x,z,2.4,true);
+    }
+    scene.add(bars);
+    return { bars,key };
+  });
 
   // Pivot the entire casting on its axle. The clapper has its own hanging pivot.
   const profile = [[.057,.02],[.2,.02],[.209,.07],[.2,.12],[.278,.16],[.293,.204],
@@ -152,6 +194,11 @@ export function buildBelfry({ T, scene, add, m, architecture, halo, candles, poo
   });
 
   return (game,t) => {
+    for (const { bars,key } of gates) {
+      const age = game.strike?.id === key ? t-game.strike.time : 1;
+      bars.visible = !game.found.has(key) || age < .72;
+      bars.position.y = game.found.has(key) ? -5.8*Math.min(1,age*1.4) : 0;
+    }
     for (const { id, z, axle, hammer, rune, flares } of bells) {
       const dt = game.strike?.id === id ? Math.max(0,t-game.strike.time) : Infinity;
       const age = dt < 4 ? dt : 0;

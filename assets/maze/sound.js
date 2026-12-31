@@ -172,6 +172,21 @@ export function createSound() {
         hit(t, hz, hz * .998, 68 / hz, 810 / hz, .14);
       }
     },
+    alert(intercept) {
+      if (!active()) return;
+      const t = ctx.currentTime;
+      hit(t, 173, 64, .58, .52, 0, 1.5);
+      hit(t, 1520, 960, .047, .73, 0);
+      if (intercept) hit(t+.15, 370, 2480, .36, 1.38, 0, 2, .96);
+    },
+    banish() {
+      if (!active()) return;
+      const t = ctx.currentTime;
+      hit(t, 90, 1330, .91, .63, -.24, .91, .31);
+      hit(t+.29, 2190, 218, .75, 1.69, .21, .7);
+      hit(t+.28, 155, 48, .33, 1.87, 0);
+      for (const f of [804,1283,2517]) hit(t+.34, f, f*1.02, .037, 2.8, 0, 0, .095);
+    },
     unlock() {
       if (!active()) return;
       const t = ctx.currentTime;

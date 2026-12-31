@@ -1,6 +1,8 @@
-import { campaign } from './levels.js';
-export { RELICS, EXIT } from './levels.js';
-export const CELL = 6;
+import { campaign } from './levels.js?v=4';
+export { RELICS, EXIT } from './levels.js?v=4';
+import { CELL, createHunter, updateHunter, hasSight } from './pursuit.js?v=4';
+export { CELL };
+export const LAMP_RANGE = 12;
 
 const WALL = 1, START = 2, WATER = 4;
 const CLEARANCE = .6;
@@ -8,7 +10,11 @@ const cell = value => Math.floor(value / CELL + .5);
 
 export function createGame(level) {
   if (Array.isArray(level)) level = campaign(level)[0];
+  // Each run owns its gates. Restarting the chapter restores the masonry.
+  const doors = level.shortcuts ?? [];
+  if (doors.length) level = { ...level, grid: level.grid.map(row => row.slice()) };
   const { grid, items, exit, bridges } = level;
+  const cast = { id: 'cast', name: '举灯驱散守钟人' };
   const targets = [...items, exit];
   const startRow = grid.findIndex(row => row.includes(START));
   const startCol = grid[startRow].indexOf(START);
@@ -21,7 +27,10 @@ export function createGame(level) {
     get bridge() { return bridges.find(b => Math.abs(this.x-b.x) < 3 && Math.abs(this.z-b.z) < CELL); },
     get surface() { return this.bridge ? 'wood' : this.wet ? 'water' : 'stone'; },
     get grounded() { return !fall && this.height === 0 && velocity === 0; },
-    get ready() { return game.found.size === items.length && game.crossed.size === bridges.length; },
+    get ready() {
+      return this.found.size === items.length && this.crossed.size === bridges.length &&
+        (level.id !== 'sanctum' || this.banishedAt !== null);
+    },
     reset, move, jump, nearby, interact,
   };
 
@@ -34,13 +43,7 @@ export function createGame(level) {
     game.z = startRow * CELL;
     game.height = velocity = 0;
     fall = null;
-    if (level.challenge?.policy) {
-      const at = level.challenge.spawn;
-      game.hunter = {
-        x: (at % grid[0].length) * CELL, z: Math.floor(at / grid[0].length) * CELL,
-        yaw: Math.PI, destination: at, delay: 5,
-      };
-    }
+    game.hunter = createHunter(level);
     visit();
   }
 
@@ -49,42 +52,12 @@ export function createGame(level) {
     game.won = false;
     game.captures = 0;
     game.caught = game.landed = game.respawned = false;
-    game.strike = null;
+    game.strike = game.banishedAt = null;
+    for (const { r,c } of doors) grid[r][c] = WALL;
     game.crossed.clear();
     game.found.clear();
     game.visited.clear();
     returnToEntrance();
-  }
-
-  function pursue(dt) {
-    const hunter = game.hunter;
-    if (hunter.delay > 0) {
-      hunter.delay = Math.max(0, hunter.delay - dt);
-      return;
-    }
-    const width = grid[0].length, target = game.r * width + game.c;
-    let x = (hunter.destination % width) * CELL, z = Math.floor(hunter.destination / width) * CELL;
-    if (hunter.destination === target && cell(hunter.x) === game.c && cell(hunter.z) === game.r) {
-      // Within a room, close the gap. If the player leaves, return to its centre
-      // before choosing the next corridor, so the hunter never cuts a corner.
-      x = game.x; z = game.z;
-    } else if (hunter.x === x && hunter.z === z) {
-      hunter.destination = level.challenge.policy.next(hunter.destination, target);
-      x = (hunter.destination % width) * CELL;
-      z = Math.floor(hunter.destination / width) * CELL;
-    }
-    const dx = x - hunter.x, dz = z - hunter.z;
-    const distance = Math.hypot(dx, dz), step = 2.35 * dt;
-    if (distance > 0) {
-      hunter.yaw = Math.atan2(dx, -dz);
-      hunter.x = step >= distance ? x : hunter.x + dx * step / distance;
-      hunter.z = step >= distance ? z : hunter.z + dz * step / distance;
-    }
-    if (Math.hypot(hunter.x - game.x, hunter.z - game.z) < 1.18) {
-      game.caught = true;
-      game.captures++;
-      returnToEntrance();
-    }
   }
 
   function blocked(x, z) {
@@ -154,7 +127,12 @@ export function createGame(level) {
         visit();
       }
       vertical(dt/steps,z);
-      if (game.hunter) pursue(dt/steps);
+      if (game.hunter && game.banishedAt === null && dt > 0 &&
+          updateHunter(game, dt/steps, Math.hypot(game.x-x, game.z-z))) {
+        game.caught = true;
+        game.captures++;
+        returnToEntrance();
+      }
       if (game.respawned || game.caught) break;
     }
     game.distance += distance;
@@ -163,6 +141,10 @@ export function createGame(level) {
 
   function nearby() {
     if (game.won || !game.grounded) return null;
+    // The lamp can strike a solid target on either side of the player, never through stone.
+    const h = game.hunter;
+    if (h && game.banishedAt === null && game.found.has('relic') && h.mode !== 'phase' &&
+        Math.hypot(h.x-game.x,h.z-game.z) <= LAMP_RANGE && hasSight(grid,game.x,game.z,h.x,h.z)) return cast;
     return targets.find(item =>
       item.r === game.r && item.c === game.c && !game.found.has(item.id) &&
       Math.hypot(game.x - item.x, game.z - item.z) <= 2.45
@@ -172,6 +154,10 @@ export function createGame(level) {
   function interact(time = 0) {
     const item = nearby();
     if (!item) return null;
+    if (item === cast) {
+      game.banishedAt = time;
+      return 'banished';
+    }
     if (item === exit) {
       if (!game.ready) return 'locked';
       game.won = true;
@@ -180,8 +166,11 @@ export function createGame(level) {
     if (level.id === 'belfry') {
       const correct = item === items[game.found.size];
       game.strike = { id: item.id, time, correct };
+      if (game.hunter) game.hunter.bell = item.r * grid[0].length + item.c;
       if (!correct) return 'wrong';
+      for (const { r,c, key } of doors) if (item.id === key) grid[r][c] = 0;
     }
+    if (item.id === 'relic' && game.hunter) game.hunter.lamp = item.r * grid[0].length + item.c;
     game.found.add(item.id);
     return item.id;
   }

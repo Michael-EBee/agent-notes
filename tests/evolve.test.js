@@ -43,13 +43,25 @@ test('generation zero is the unchanged abbey, and the same lineage can be replay
 
 test('evolution improves the exact three-seal route and keeps every floor tile connected', () => {
   for (const seed of [0, 1, 7, 42, 2026, 98765]) {
-    const { grid, steps, baseSteps, history } = evolveMaze(classic, seed, 12);
+    const { grid, steps, baseSteps, history, loops } = evolveMaze(classic, seed, 12);
     assert.equal(baseSteps, 31);
     assert.ok(steps >= baseSteps + 6);
     assert.equal(history.length, 13);
     assert.equal(history.at(-1), steps);
     assert.ok(history.every((n, i) => !i || n >= history[i - 1]));
     assert.equal(solve(grid).length, steps);
+    assert.ok(loops >= 3);
+    const forks = [0, 0];
+    let deadEnds = 0;
+    grid.forEach((row, r) => row.forEach((tile, c) => {
+      if (tile === TILE.WALL) return;
+      const degree = [grid[r-1]?.[c], grid[r+1]?.[c], row[c-1], row[c+1]]
+        .filter(t => t != null && t !== TILE.WALL).length;
+      if (degree === 1) deadEnds++;
+      if (degree >= 3) forks[Number(c >= row.length / 2)]++;
+    }));
+    assert.ok(deadEnds <= 2);
+    assert.ok(Math.min(...forks) >= 3);
     assert.deepEqual(grid[6].slice(0, 4), [2, 0, 0, 1]);
     assert.equal(grid[5][2], TILE.EMPTY);
     for (const [r, row] of classic.entries()) for (const [c, tile] of row.entries()) {

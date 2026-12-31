@@ -1,7 +1,7 @@
-import { buildChallenge, challengeQuery, generations, readChallenge, rounds } from './challenge.js';
-import { createGame, CELL } from './core.js';
-import { campaign } from './levels.js';
-import { drawPlan, planCell } from './map.js';
+import { buildChallenge, challengeQuery, generations, readChallenge, rounds } from './challenge.js?v=4';
+import { createGame, CELL } from './core.js?v=4';
+import { campaign } from './levels.js?v=4';
+import { drawPlan, planCell } from './map.js?v=4';
 
 const $ = id => document.getElementById(id);
 const canvas = $('trial-plan'), settings = readChallenge(location.search);
@@ -27,7 +27,7 @@ function probe(r, c) {
   if (grid[r]?.[c] == null || grid[r][c] === 1) return;
   const target = r * grid[0].length + c;
   const trail = [];
-  let report = '守钟人已关闭，沿通道找齐三枚铜印后前往北门。';
+  let report = '已暂停追击演示，可以对比不同代数的回路。';
   if (policy) {
     let at = spawn;
     while (at !== target && !trail.includes(at)) {
@@ -50,19 +50,18 @@ function train(updateURL = false) {
     for (const button of $(id).children) button.setAttribute('aria-pressed', Number(button.value) === value);
   }
   $('plan-seed').textContent = '№ ' + seed;
-  $('route-score').textContent = '最短 ' + baseSteps + ' → ' + steps + ' 步';
+  $('route-score').textContent = '最短 ' + baseSteps + ' → ' + steps + ' 步 · ' + trial.loops + ' 个回路';
   const percent = value => (value*100).toFixed(1).replace(/\.0$/, '') + '%';
   $('hunt-score').textContent = policy ? '静止目标追到率 ' + percent(policy.baseline) + ' → ' + percent(policy.accuracy) : '自由探索';
   $('trial-key').hidden = !hunt;
   const query = challengeQuery(settings);
   if (updateURL) history.replaceState(null, '', query + location.hash);
-  $('play-trial').href = 'maze.html' + query;
   const previous = preview;
   preview = createGame({ ...campaign(grid)[0], challenge: trial });
   canvas.tabIndex = policy ? 0 : -1;
   canvas.setAttribute('aria-label', policy
     ? '点选通道或用方向键移动模拟玩家，查看守钟人的追击路线'
-    : '第一章地图，菱形是铜印，箭头是入口');
+    : '实验地图，菱形是铜印，箭头是入口');
   if (policy && previous && grid[previous.r][previous.c] !== 1) probe(previous.r, previous.c);
   else probe(preview.r, preview.c);
 }
@@ -76,7 +75,7 @@ $('new-seed').onclick = () => {
 canvas.onclick = event => {
   if (!trial.policy) return;
   const box = canvas.getBoundingClientRect();
-  const { r,c } = planCell((event.clientX-box.left)*canvas.width/box.width, (event.clientY-box.top)*canvas.height/box.height);
+  const { r,c } = planCell((event.clientX-box.left)*canvas.width/box.width, (event.clientY-box.top)*canvas.height/box.height, trial.grid);
   probe(r,c);
 };
 canvas.onkeydown = event => {

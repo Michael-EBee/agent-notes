@@ -1,6 +1,7 @@
-#race { margin: 56px auto; scroll-margin-top: 20px; }
-#race > p:not(.lab-kicker) { line-height: 1.85; max-width: 82ch; }
-#race a, .lab .article-header p a { color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
+#race { scroll-margin-top: 20px; }
+#race-lab { margin: 56px auto; scroll-margin-top: 20px; }
+#race-lab > p:not(.lab-kicker) { line-height: 1.85; max-width: 82ch; }
+#race-lab a, .lab .article-header p a { color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
 .race-panel {
   background: #102130; color: #edf6fa; border-radius: 10px; padding: 18px;
   display: grid; grid-template-columns: minmax(0, 1fr) 28%; gap: 20px;

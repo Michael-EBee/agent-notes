@@ -1,13 +1,22 @@
-import { CELL } from './core.js';
+import { CELL } from './core.js?v=4';
 
-const step = 82, center = (c,r) => [111+c*step, 92+r*step];
+// The workshop uses the compact training plan, the campaign has larger courtyards.
+function layout(grid, height) {
+  const step = Math.min(840/grid[0].length,(height-84)/grid.length);
+  const left = (960-(grid[0].length-1)*step)/2, top = (height-(grid.length-1)*step)/2;
+  return { left, top, step };
+}
 
-export function planCell(x, y) {
-  return { c: Math.round((x-111)/step), r: Math.round((y-92)/step) };
+export function planCell(x, y, grid) {
+  const { left,top,step } = layout(grid,660);
+  return { c: Math.round((x-left)/step), r: Math.round((y-top)/step) };
 }
 
 export function drawPlan(canvas, game, yaw, trail = []) {
   const { grid, items, exit, bridges } = game.level;
+  if (grid.length > 7) canvas.height = Math.round(960*(grid.length+1.5)/(grid[0].length+1.5));
+  const { left,top,step } = layout(grid,canvas.height);
+  const center = (c,r) => [left+c*step,top+r*step];
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.lineCap = 'square';
@@ -16,7 +25,7 @@ export function drawPlan(canvas, game, yaw, trail = []) {
   // The old floor plan is faint. Ink in each location as the player visits it.
   for (const explored of [false,true]) {
     ctx.strokeStyle = explored ? '#af9860' : '#354a4b';
-    ctx.lineWidth = explored ? 36 : 54;
+    ctx.lineWidth = step * (explored ? .43 : .68);
     const visible = (r,c) => open(r,c) && (!explored || game.visited.has(r*grid[0].length+c));
     grid.forEach((row,r) => row.forEach((tile,c) => {
       if (!visible(r,c)) return;
@@ -38,7 +47,19 @@ export function drawPlan(canvas, game, yaw, trail = []) {
     ctx.fillStyle = game.crossed.has(b) ? '#b6e3d7' : '#ffe5a0';
     for (const sign of [-1,1]) ctx.fillRect(x-32,y+sign*14-2,64,4);
     ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
-    ctx.fillText(game.crossed.has(b) ? '已越过' : '断桥',x+90,y+9);
+    ctx.strokeStyle = '#091417'; ctx.lineWidth = 6;
+    const label = game.crossed.has(b) ? '已越过' : '断桥';
+    ctx.strokeText(label,x+82,y+9);
+    ctx.fillText(label,x+82,y+9);
+  }
+  for (const { r,c,key } of game.level.shortcuts ?? []) {
+    const [x,y] = center(c,r);
+    const unlocked = game.found.has(key);
+    ctx.fillStyle = unlocked ? '#10292b' : '#30282a';
+    ctx.fillRect(x-25,y-16,50,32);
+    ctx.font = 'bold 21px "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = unlocked ? '#a8f5d9' : '#efb596';
+    ctx.fillText(unlocked ? '通' : key === 'moon' ? '月闸' : '星闸',x,y+7);
   }
   if (trail.length) {
     ctx.save();
@@ -58,13 +79,18 @@ export function drawPlan(canvas, game, yaw, trail = []) {
     ctx.font = 'bold 31px Georgia, serif';
     ctx.fillText(done ? '✓' : marker === exit ? '♜' : '◇',x,y+10);
     ctx.font = '28px "Microsoft YaHei", sans-serif';
-    const labelY = y + (marker.r === 6 ? 57 : -35);
+    const labelY = y + (marker.r === grid.length-1 ? 52 : -31);
     ctx.strokeStyle = '#101e20'; ctx.lineWidth = 6;
     ctx.strokeText(marker.name,x,labelY);
     ctx.fillText(marker.name,x,labelY);
   }
-  if (game.hunter) {
+  if (game.hunter && game.banishedAt == null) {
     const [x,y] = center(game.hunter.x/CELL,game.hunter.z/CELL);
+    if (game.hunter.mode === 'warn') {
+      const target = game.hunter.intercept;
+      ctx.beginPath(); ctx.arc(...center(target.x/CELL,target.z/CELL),23,0,Math.PI*2);
+      ctx.lineWidth = 6; ctx.strokeStyle = '#ff6c55'; ctx.stroke();
+    }
     ctx.beginPath(); ctx.arc(x,y,18,0,Math.PI*2);
     ctx.fillStyle = '#ff8874'; ctx.fill();
     ctx.strokeStyle = '#401c1a'; ctx.lineWidth = 5; ctx.stroke();

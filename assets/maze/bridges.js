@@ -45,34 +45,34 @@ export function buildBridges({ T,scene,add,m,architecture,halo,lantern,candles,p
     lantern(x,z+.29,0);
   }
 
-  // Stone landings and an arcaded crossing between the two suspended spans.
-  for (const [x,z] of [[18,36],[18,18],[24,18],[30,18],[36,18],[42,18],[42,0]]) {
+  // Leave exactly the two cells of each suspended span to the plank builder.
+  const grid = level.grid;
+  const open = (r,c) => grid[r]?.[c] != null && grid[r][c] !== 1;
+  const timber = (x,z) => level.bridges.some(b => b.x === x && Math.abs(z-b.z) < 6);
+  grid.forEach((row,r) => row.forEach((tile,c) => {
+    const x = c*6, z = r*6;
+    if (!open(r,c) || timber(x,z)) return;
     add(cube,m.path,x,-.25,z,0,6,.5,6);
     add(cube,m.stone,x,-5.5,z,0,5.72,10,5.72);
-    for (const s of sides) {
-      if (z === 18) {
-        if ((x === 18 && s > 0) || (x === 42 && s < 0)) continue;
-        add(cube,m.stone,x,.39,z+s*2.85,0,6,.78,.32);
-        add(cube,m.trim,x,.82,z+s*2.85,0,6,.12,.46);
-      } else {
-        add(cube,m.stone,x+s*2.85,.5,z,0,.32,1,6);
-        add(cube,m.trim,x+s*2.85,1.03,z,0,.44,.13,6);
+    for (const [dr,dc,yaw] of [[-1,0,0],[0,1,-PI/2],[1,0,PI],[0,-1,PI/2]]) {
+      if (open(r+dr,c+dc)) {
+        if (dr+dc > 0 && !timber(x+6*dc,z+6*dr) && (r+c)%3 === 0 &&
+            !open(r+dc,c+dr) && !open(r-dc,c-dr)) {
+          architecture.arch(x+3*dc,z+3*dr,yaw);
+        }
+        continue;
+      }
+      if (tile === 3 && dr === -1) continue;
+      const px = x+dc*2.84, pz = z+dr*2.84;
+      add(cube,m.stone,px,.42,pz,yaw,6,.84,.32);
+      add(cube,m.trim,px,.86,pz,yaw,6,.12,.46);
+      if ((r+c+dc+2*dr)%5 === 0) candles(px,pz,.92);
+      if ((c+2*r+dc+dr)%7 === 0) {
+        add(cube,m.dark,px,1.26,pz,0,.38,1.66,.38);
+        lantern(px-dc*.39,pz-dr*.39,yaw);
       }
     }
-  }
-  for (const x of [15.18,44.82]) {
-    add(cube,m.stone,x,.45,18,0,.36,.9,6);
-    add(cube,m.trim,x,.94,18,0,.48,.12,6);
-  }
-  add(cube,m.stone,18,1.2,38.86,0,6,2.4,.35);
-  for (const x of [21,27,33,39]) {
-    architecture.arch(x,18,PI/2);
-    for (const s of sides) {
-      pool(x,18+s*2.6,1.4);
-      if (s < 0) lantern(x-.54,18+s*2.53,-PI/2);
-      else candles(x-.68,18+s*2.49);
-    }
-  }
+  }));
 
   for (const { x,z,gap } of level.bridges) {
     const span = 6-gap/2;
@@ -104,12 +104,12 @@ export function buildBridges({ T,scene,add,m,architecture,halo,lantern,candles,p
       }
     }
   }
-  for (const [x,z] of [[6,22],[32,7],[11,-8],[48,29],[54,3],[27,44],[50,-14],[33,-14]]) {
+  for (const [x,z] of [[-9,21],[19,-10],[44,-12],[83,17],[-10,62],[30,83],[84,61],[67,87]]) {
     architecture.tower(x,z,0);
     add(cube,m.stone,x,-5.52,z,0,5.1,11.1,5.1);
     add(plane,m.ivy,x,1.9,z+2.77,0,5.6,8,1);
   }
-  for (const [x,z] of [[9,13],[51,13],[32,30],[21,6],[6,35],[41,45]]) {
+  for (const [x,z] of [[-12,8],[82,38],[6,83],[7,-13],[-13,42],[59,-11]]) {
     for (let i = 0; i < 3; i++) {
       const h = 6+4*sin(x+i*2.1);
       const px = x+i*2.2;
