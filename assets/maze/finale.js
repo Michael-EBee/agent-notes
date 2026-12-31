@@ -45,6 +45,12 @@ export function buildSanctum({ T, scene, camera, level, add, cylinder, m, pool, 
     detail.rotation.z = -a;
     if (i%4) detail.scale.y = .56;
   }
+  const jewel = new T.OctahedronGeometry(.049);
+  const seals = [-PI/6,0,PI/6].map(a => {
+    const gem = part(jewel,brass,.374*cos(a));
+    gem.position.set(.374*sin(a),gem.position.y,.036);
+    return gem;
+  });
   const handle = [[.037,-2.2],[.037,-1.08],[.05,-1.08],[.083,-1.025],[.042,-.96],[.044,-.59],[.087,-.565],
     [.076,-.48],[.164,-.409],[.163,-.378],[.122,-.355],[.055,-.358]];
   part(new T.LatheGeometry(handle.map(p=>new T.Vector2(...p)),16),brass);
@@ -66,16 +72,20 @@ export function buildSanctum({ T, scene, camera, level, add, cylinder, m, pool, 
   const hand = new T.Vector3();
   return (game,t) => {
     const held = game.found.has('relic');
-    const age = game.banishedAt == null ? Infinity : Math.max(0,t-game.banishedAt);
+    seals.forEach((gem,i) => { gem.material = i < game.hits ? sun : brass; });
+    const repelled = game.banishedAt == null && game.hunter?.mode === 'shadow' && game.hunter.repelled;
+    // The first two pulses end at the old position before the warden can reappear.
+    const age = repelled ? game.hunter.shadowTime*2/.65 :
+      game.banishedAt == null ? Infinity : Math.max(0,t-game.banishedAt);
     const cast = age < 2 ? sin(PI*ease(age/2)) : 0;
     wave.visible = burst.visible = age < 2 && !!game.hunter;
     if (wave.visible) {
       burst.position.set(game.hunter.x,1.44,game.hunter.z);
-      burst.scale.setScalar(9+age*6);
+      burst.scale.setScalar((repelled ? .54 : 1)*(9+age*6));
       burst.material.opacity = (1-ease((age-.23)/1.77))*1.72;
       wave.position.copy(burst.position);
       wave.quaternion.copy(camera.quaternion);
-      wave.scale.setScalar(.12+4.3*ease(age/1.75));
+      wave.scale.setScalar(.12+(repelled ? 2.4 : 4.3)*ease(age/1.75));
       wave.material.opacity = 1-ease((age-.25)/1.5);
     }
     flame.scale.setScalar(2.6+.11*sin(t*4)+7*cast);

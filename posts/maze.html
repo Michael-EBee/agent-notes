@@ -7,9 +7,9 @@
   <title>雾钟修道院 · EBee 迷宫实验</title>
   <meta name="description" content="四章第一人称迷宫冒险。追寻父亲留下的铜印与钟谱，躲过守钟人，点亮破晓灯。">
   <link rel="icon" href="../assets/favicon.svg?v=3">
-  <link rel="stylesheet" href="../assets/maze/style.css?v=4">
+  <link rel="stylesheet" href="../assets/maze/style.css?v=5">
   <script defer src="../assets/circuit/vendor/three.min.js"></script>
-  <script type="module" src="../assets/maze/app.js?v=4"></script>
+  <script type="module" src="../assets/maze/app.js?v=5"></script>
 </head>
 <body data-mode="title">
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -47,12 +47,12 @@
       <noscript>请启用 JavaScript 来运行迷宫。</noscript>
     </section>
     <div class="title manual">
-      <span class="keys"><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> 奔跑　<kbd>鼠标</kbd> 环视　<kbd>空格</kbd> 跳跃　<kbd>E</kbd> 互动　<kbd>M</kbd> 地图</span>
-      <span class="touch">摇杆推满奔跑　·　右侧滑动环视　·　点按跳跃或互动</span>
+      <span class="keys"><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> 奔跑　<kbd>C</kbd> 轻步　<kbd>鼠标</kbd> 环视　<kbd>空格</kbd> 跳跃　<kbd>E</kbd> 互动　<kbd>M</kbd> 地图</span>
+      <span class="touch">轻推摇杆轻步，推满奔跑　·　右侧滑动环视　·　点按跳跃或互动</span>
     </div>
     <div class="play hud">
       <small class="shortcuts"><kbd>M</kbd> 地图　<kbd>Esc</kbd> 暂停</small>
-      <div class="status"><svg><use href="#seal"/></svg><div><strong id="region"></strong><small id="quest"></small></div></div>
+      <div class="status"><svg><use href="#seal"/></svg><div><strong id="region"></strong><small id="quest"></small><small id="pace"></small></div></div>
       <canvas id="compass" width="640" height="92" aria-label="罗盘"></canvas>
       <div id="threat" hidden></div>
       <div class="reticle"></div>
@@ -65,8 +65,8 @@
     <section class="overlay paused">
       <div class="overline">THE VEILED ABBEY</div>
       <h2>探索暂停</h2>
-      <p class="keys">WASD 移动　·　鼠标或方向键环视　·　Shift 奔跑<br>空格跳跃　·　E 互动　·　M 地图　·　Esc 暂停　·　V 声音　·　F 全屏</p>
-      <p class="touch">左侧摇杆移动　·　右侧滑动环视<br>推满摇杆奔跑，靠近目标后点按提示互动。</p>
+      <p class="keys">WASD 移动　·　鼠标或方向键环视　·　Shift 奔跑　·　按住 C 轻步<br>空格跳跃　·　E 互动　·　M 地图　·　Esc 暂停　·　V 声音　·　F 全屏</p>
+      <p class="touch">轻推摇杆轻步，推满奔跑　·　右侧滑动环视<br>靠近目标后点按提示互动。</p>
       <button id="resume" class="primary">继续探索</button>
       <button id="pauseMap">查看地图</button>
       <button id="retry">重新开始本章</button>

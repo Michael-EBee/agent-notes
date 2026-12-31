@@ -1,7 +1,7 @@
 import { buildChallenge, challengeQuery, generations, readChallenge, rounds } from './challenge.js?v=4';
-import { createGame, CELL } from './core.js?v=4';
-import { campaign } from './levels.js?v=4';
-import { drawPlan, planCell } from './map.js?v=4';
+import { createGame, CELL } from './core.js?v=5';
+import { campaign } from './levels.js?v=5';
+import { drawPlan, planCell } from './map.js?v=5';
 
 const $ = id => document.getElementById(id);
 const canvas = $('trial-plan'), settings = readChallenge(location.search);

@@ -90,6 +90,8 @@ export function campaign(trainingGrid) {
     },
     {
       id: 'sanctum', name: '破晓圣堂', yaw: 0, pitch: 0,
+      // Sweep the central cloister first. Quiet feet can slip by to the east.
+      spawn: 4*13, patrol: 4*13+8,
       grid: plan([
         '0030010000000',
         '0111010111110',

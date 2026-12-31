@@ -1,23 +1,24 @@
-import { createGame, LAMP_RANGE } from './core.js?v=4';
-import { campaign } from './levels.js?v=4';
-import { createWorld } from './world.js?v=4';
-import { drawPlan, drawCompass } from './map.js?v=4';
+import { createGame, LAMP_RANGE, HITS_REQUIRED } from './core.js?v=5';
+import { SPRINT_SPEED } from './pursuit.js?v=5';
+import { campaign } from './levels.js?v=5';
+import { createWorld } from './world.js?v=5';
+import { drawPlan, drawCompass } from './map.js?v=5';
 import { createSound } from './sound.js?v=4';
-import { EPILOGUE_SECONDS } from './finale.js?v=4';
+import { EPILOGUE_SECONDS } from './finale.js?v=5';
 
 const $ = id => document.getElementById(id);
 const levels = campaign();
 const story = [
   ['铜印上的笔迹', '三枚铜印嵌入北门，拼出了父亲的字迹。「七年前，我把雾锁进了自己的影子。过桥时，别让它听见你的脚步。」'],
   ['风中的残页', '桥头的旧旗里缝着半页钟谱。月落，星隐，日升。你认得这三个记号，小时候父亲用它们教你报时。'],
-  ['最后的嘱托', '三声钟响，父亲的声音从铜壁里传来。「守钟人是我的影子。去圣堂取破晓灯，照散它，我也就自由了。」'],
+  ['最后的嘱托', '三声钟响，父亲的声音从铜壁里传来。「守钟人是我的影子。轻些走，别惊动它。用破晓灯照它三次，我就自由了。」'],
   ['山谷的第一个清晨', '你带着破晓灯走出晨曦门。远处，村庄的窗户一扇接一扇亮了起来。'],
 ];
 const hints = [
-  '拾齐三枚铜印。守钟人看见你时，绕过墙角甩开它。',
-  '往西找第一座断桥。它能听见脚步，躲到墙后停一停。',
+  '拾齐三枚铜印。守钟人会换位巡查，追累后会减速，趁机绕过墙角甩开它。',
+  '在石地上轻步避开追踪。往西找断桥，到桥头再冲刺起跳。',
   '按月、星、日鸣钟。钟声会引来守钟人，借近道脱身。',
-  '去东北角取破晓灯。守钟人能穿墙，遇见红圈就转向。',
+  '轻步穿过石廊，去东北角取破晓灯。守钟人会穿墙截到前方，看到红圈就转向。',
 ];
 const sound = createSound(), canvas = $('world');
 let index = 0, level = levels[0], game = createGame(level);
@@ -71,7 +72,7 @@ function start(chapter) {
   lastHeading = lastRegion = lastQuest = actionTarget = lastThreat = undefined;
   $('mapTitle').textContent = level.name;
   $('mapKey').textContent = ['◇ 铜印','═ 断桥','◇ 钟　闸门随钟声开启','◇ 破晓灯'][index];
-  $('mapHint').textContent = hints[index];
+  $('mapHint').textContent = (index === 1 || index === 3 ? (touch.matches ? '轻推摇杆，' : '按住 C，') : '') + hints[index];
   $('mapHunter').hidden = $('threat').hidden = !game.hunter;
   $('takeoff').hidden = true;
   sound.setEnabled(audioOn);
@@ -106,12 +107,16 @@ function interact() {
     show('opening');
   } else if (result === 'locked') {
     if (level.id === 'abbey') notice('还缺少' + level.items.filter(item => !game.found.has(item.id)).map(item => item.name).join('、') + '铜印');
-    else if (level.id === 'sanctum') notice(game.found.has('relic') ? '守钟人仍在。用破晓灯照散它。' : '门上的凹槽里少了一盏灯。');
+    else if (level.id === 'sanctum') notice(game.found.has('relic') ? '还要用破晓灯击退守钟人 ' + (HITS_REQUIRED-game.hits) + ' 次。' : '门上的凹槽里少了一盏灯。');
     else notice(level.id === 'bridge' ? '先越过两座断桥' : '门上刻着　·　月落，星隐，日升');
   } else if (result === 'relic') {
     sound.bell('sun');
-    $('mapHint').textContent = '灯声引来了守钟人。相距 ' + LAMP_RANGE + ' 米内、无遮挡时举灯。';
+    $('mapHint').textContent = '灯声引来了守钟人。相距 ' + LAMP_RANGE + ' 米内、无遮挡时举灯，击退三次。';
     notice($('mapHint').textContent,6);
+  } else if (result === 'repelled') {
+    sound.bell(game.hits === 1 ? 'moon' : 'star');
+    $('mapHint').textContent = '击退 ' + game.hits + ' / ' + HITS_REQUIRED + '。守钟人会循灯光折返，在 ' + LAMP_RANGE + ' 米内再次举灯。';
+    notice(game.hits === 1 ? '第一颗灯石亮了。守钟人会循着灯光回来。' : '第二颗灯石亮了。再举灯一次就能解开诅咒。',4);
   } else if (result === 'banished') {
     yaw = Math.atan2(game.hunter.x-game.x,game.z-game.hunter.z);
     pitch = .03;
@@ -247,7 +252,7 @@ function quest() {
   if (game.ready) return '前往' + level.exit.name;
   if (level.id === 'bridge') return '跃过断桥　' + game.crossed.size + ' / 2';
   if (level.id === 'belfry') return '敲响' + level.items[game.found.size].name + '　' + game.found.size + ' / 3';
-  if (level.id === 'sanctum') return game.found.has('relic') ? '举灯驱散守钟人' : '取得破晓灯';
+  if (level.id === 'sanctum') return game.found.has('relic') ? '举灯击退　' + game.hits + ' / ' + HITS_REQUIRED : '轻步寻找破晓灯';
   return '寻回铜印　' + game.found.size + ' / 3';
 }
 function threat() {
@@ -259,16 +264,18 @@ function threat() {
     search:'巡查中', chase:'已锁定你', investigate:'正在搜寻', listen:h.memory === Infinity ? (index === 2 ? '正赶往钟声处' : '听见了灯鸣') : '听见了脚步',
     warn:'即将穿墙 · 红圈距你', phase:'正在穿墙 · 红圈距你',
   };
-  const state = h.delay ? 'delay' : h.recovery ? 'recovery' : h.mode;
+  const state = h.delay ? 'delay' : h.reappear ? 'reappear' : h.recovery ? 'recovery' : h.mode;
   const text = h.delay ? '守钟人将在 ' + Math.ceil(h.delay) + ' 秒后出发' :
+    state === 'shadow' ? (h.repelled ? '守钟人被击退，遁入黑暗' : '守钟人遁入黑暗') :
+    state === 'reappear' ? '守钟人正在现身　·　' + distance + ' 米' :
     h.intercept ? labels[state] + ' ' + distance + ' 米' :
-    (h.recovery ? '短暂停滞' : labels[state]) + '　·　' + distance + ' 米';
+    (h.recovery ? '短暂停滞' : h.pursuitTime > 4 && h.visible ? '仍在追击 · 体力下降' : labels[state]) + '　·　' + distance + ' 米';
   if (state !== lastThreat) {
     if (state === 'chase' || state === 'warn') sound.alert(state === 'warn');
     $('threat').dataset.state = lastThreat = state;
   }
   if ($('threat').textContent !== text) $('threat').textContent = text;
-  $('threat').classList.toggle('near', !h.delay && (distance < 10 || h.visible || state === 'warn' || state === 'phase'));
+  $('threat').classList.toggle('near', !h.delay && state !== 'shadow' && (distance < 10 || h.visible || state === 'warn' || state === 'phase'));
 }
 function update(dt) {
   seconds += dt;
@@ -276,11 +283,17 @@ function update(dt) {
   look(held('ArrowRight')-held('ArrowLeft'),held('ArrowDown')-held('ArrowUp'),dt*1.89);
   const forward = held('KeyW')-held('KeyS')-stick.y;
   const right = held('KeyD')-held('KeyA')+stick.x;
-  const running = keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(stick.x,stick.y) > .9;
-  const speed = running ? 5.9 : 3.55;
+  const push = Math.hypot(stick.x,stick.y);
+  game.yaw = yaw;
+  game.sneaking = keys.has('KeyC') || (push > 0 && push <= .6);
+  const running = !game.sneaking && (keys.has('ShiftLeft') || keys.has('ShiftRight') || push > .9);
+  const speed = running ? SPRINT_SPEED : keys.has('KeyC') ? 2.35 : 3.55;
   const travel = dt*speed/Math.max(1,Math.hypot(right,forward));
   const crossed = game.crossed.size;
   const moved = game.move((forward*sin(yaw)+right*cos(yaw))*travel,(right*sin(yaw)-forward*cos(yaw))*travel,dt);
+  const quiet = game.sneaking && game.surface === 'stone';
+  const pace = !game.sneaking ? '' : quiet ? '轻步 · 无声' : '轻步 · 仍有声响';
+  if ($('pace').textContent !== pace) $('pace').textContent = pace;
   threat();
   if (game.caught) {
     clearInput();
@@ -302,7 +315,7 @@ function update(dt) {
     if (stride >= 1) {
       stride %= 1;
       stepLength = (game.wet ? 1.12 : running ? 1.91 : 1.6) * (.96 + Math.random()*.08);
-      sound.step(game.surface,running);
+      if (!quiet) sound.step(game.surface,running);
     }
   }
   landing = Math.max(0,landing-dt);

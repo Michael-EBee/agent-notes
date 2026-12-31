@@ -1,8 +1,9 @@
-import { campaign } from './levels.js?v=4';
-export { RELICS, EXIT } from './levels.js?v=4';
-import { CELL, createHunter, updateHunter, hasSight } from './pursuit.js?v=4';
+import { campaign } from './levels.js?v=5';
+export { RELICS, EXIT } from './levels.js?v=5';
+import { CELL, createHunter, updateHunter, hasSight, enterShadow } from './pursuit.js?v=5';
 export { CELL };
 export const LAMP_RANGE = 12;
+export const HITS_REQUIRED = 3;
 
 const WALL = 1, START = 2, WATER = 4;
 const CLEARANCE = .6;
@@ -14,7 +15,7 @@ export function createGame(level) {
   const doors = level.shortcuts ?? [];
   if (doors.length) level = { ...level, grid: level.grid.map(row => row.slice()) };
   const { grid, items, exit, bridges } = level;
-  const cast = { id: 'cast', name: '举灯驱散守钟人' };
+  const cast = { id: 'cast', name: '举灯击退守钟人' };
   const targets = [...items, exit];
   const startRow = grid.findIndex(row => row.includes(START));
   const startCol = grid[startRow].indexOf(START);
@@ -41,6 +42,8 @@ export function createGame(level) {
   function returnToEntrance() {
     game.x = startCol * CELL;
     game.z = startRow * CELL;
+    game.yaw = level.yaw;
+    game.sneaking = false;
     game.height = velocity = 0;
     fall = null;
     game.hunter = createHunter(level);
@@ -51,6 +54,7 @@ export function createGame(level) {
     game.distance = 0;
     game.won = false;
     game.captures = 0;
+    game.hits = 0;
     game.caught = game.landed = game.respawned = false;
     game.strike = game.banishedAt = null;
     for (const { r,c } of doors) grid[r][c] = WALL;
@@ -143,7 +147,8 @@ export function createGame(level) {
     if (game.won || !game.grounded) return null;
     // The lamp can strike a solid target on either side of the player, never through stone.
     const h = game.hunter;
-    if (h && game.banishedAt === null && game.found.has('relic') && h.mode !== 'phase' &&
+    if (h && game.banishedAt === null && game.found.has('relic') &&
+        !h.delay && !h.reappear && h.mode !== 'shadow' && h.mode !== 'phase' &&
         Math.hypot(h.x-game.x,h.z-game.z) <= LAMP_RANGE && hasSight(grid,game.x,game.z,h.x,h.z)) return cast;
     return targets.find(item =>
       item.r === game.r && item.c === game.c && !game.found.has(item.id) &&
@@ -155,6 +160,12 @@ export function createGame(level) {
     const item = nearby();
     if (!item) return null;
     if (item === cast) {
+      game.hits++;
+      if (game.hits < HITS_REQUIRED) {
+        enterShadow(game.hunter, true);
+        game.hunter.echo = game.r * grid[0].length + game.c;
+        return 'repelled';
+      }
       game.banishedAt = time;
       return 'banished';
     }

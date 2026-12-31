@@ -124,49 +124,66 @@ test('each bell opens a useful alternative to the next chapel without skipping i
   assert.deepEqual(legs, [15,18,12,24]);
 });
 
-// A reproducible input trace at sprint speed. Each string ends at an interaction.
+// Uppercase directions sprint, lowercase directions sneak. End each leg at an interaction.
 // Use the live hunter, movement, jumps and lamp range throughout, with no warps.
 const runs = {
   abbey: [['NNNNWWWWNNWWNN','moon'], ['SSEESSEENNEENNWWNNEE','sun'],
     ['EESSEEEESSSSSWSSSW','star'], ['ENNNENNNNNNNWW','won']],
-  bridge: [['WWNNWWNNNENEEENNEEEENNNNWWSWWNWWWW','won']],
-  // The first ring draws the warden into the shortcut. Use the long southern arcade.
-  belfry: [['NNWNNNNWWNNWWNN','moon'], ['SSEESSEESSSSESSEEEEEEENNNNNWNW','star'],
-    ['WWNNWWNNENNW','sun'], ['ESSWSSWWSSWWNNWWNNEENNWW','won']],
-  sanctum: [['NNEENNENNEEENNEEE','relic'], ['WWWSSWWNNWWNNWW','won']],
+  // Slip up the western stone arcade to avoid drawing the warden across the landing.
+  bridge: [['WWNNWWNNNWnnnEEESSEENNEEEENNNNWWSWWNWWWW','won']],
+  // The first ring draws the warden into the shortcut. Loop around the southwest wing.
+  belfry: [['NNWNNNNWWNNWWNN','moon'], ['SSWWSSSSSSSSEEEENNWWNNEEEEEENNEEEE','star'],
+    ['WWNNWWNNWWNNEE','sun'], ['WWSSEESSWWSSWWNNWWNNEENNWW','won']],
+  sanctum: [['nneennenneeenneee','relic'], ['WWWSSWWNNWWNNWW','won']],
 };
 
-for (const [id, route] of Object.entries(runs)) test(`sprinting through ${id} with the warden active`, async () => {
-  const { createGame, CELL } = await import('../assets/maze/core.js');
+for (const [id, route] of Object.entries(runs)) test(`crossing ${id} with the warden active`, async t => {
+  const { createGame, CELL, HITS_REQUIRED } = await import('../assets/maze/core.js');
+  // Replay a fixed sequence of landing choices without overriding the hunter AI.
+  let seed = 1;
+  t.mock.method(Math, 'random', () => {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  });
   const game = createGame(levels.find(level => level.id === id));
   assert.ok(game.hunter);
-  const dt = 1/30, speed = 5.9;
-  const step = d => Math.sign(d) * Math.min(Math.abs(d), speed * dt);
+  const dt = 1/30;
   let time = 0;
-  function frame(dx,dz) {
-    game.move(dx,dz,dt);
-    time += dt;
+  function frame(dx,dz,duration = dt) {
+    game.move(dx,dz,duration);
+    time += duration;
     assert.ok(!game.caught && !game.respawned, `interrupted at ${time.toFixed(2)} s`);
-    if (game.nearby()?.id === 'cast') {
-      assert.ok(game.found.has('relic') && !game.ready);
-      assert.equal(game.interact(time), 'banished');
-      assert.ok(game.ready);
-    }
   }
   for (const [path, action] of route) {
     for (const direction of path) {
-      const [dr,dc] = { N:[-1,0], E:[0,1], S:[1,0], W:[0,-1] }[direction];
+      const [dr,dc] = { N:[-1,0], E:[0,1], S:[1,0], W:[0,-1] }[direction.toUpperCase()];
+      game.yaw = Math.atan2(dc,-dr);
+      game.sneaking = direction === direction.toLowerCase();
+      const speed = game.sneaking ? 2.35 : 5.9;
       const x = (game.c+dc)*CELL, z = (game.r+dr)*CELL;
-      for (let i = 0; Math.hypot(game.x-x,game.z-z) > .01; i++) {
-        assert.ok(i < 100, `blocked approaching ${x},${z}`);
+      for (let i = 0; Math.hypot(game.x-x,game.z-z) > 1e-6; i++) {
+        assert.ok(i*dt < 6, `blocked approaching ${x},${z}`);
         if (game.bridge && game.grounded && game.z > game.bridge.z && game.z-game.bridge.z <= 1.6) {
           assert.ok(game.jump());
         }
-        frame(step(x-game.x),step(z-game.z));
+        // Spend only the remaining fraction of the last frame reaching a turn.
+        const duration = Math.min(dt, Math.hypot(game.x-x,game.z-z)/speed);
+        frame(dc*speed*duration, dr*speed*duration, duration);
       }
     }
-    if (action === 'won') for (let i = 0; i < 5; i++) frame(0,-.16);
+    if (action === 'won') frame(0,-.8,.8/5.9);
     assert.equal(game.interact(time), action);
+    if (action === 'relic') {
+      for (let hit = 1; hit <= HITS_REQUIRED; hit++) {
+        assert.ok(!game.ready);
+        for (let i = 0; i*dt < 30 && game.nearby()?.id !== 'cast'; i++) frame(0,0);
+        assert.equal(game.nearby()?.id, 'cast');
+        frame(0,0,.3); // Allow time to react to the prompt.
+        assert.equal(game.interact(time), hit === HITS_REQUIRED ? 'banished' : 'repelled');
+        assert.equal(game.hits, hit);
+      }
+      assert.ok(game.ready);
+    }
   }
   if (id === 'sanctum') assert.ok(game.banishedAt > 0);
   assert.equal(game.captures, 0);

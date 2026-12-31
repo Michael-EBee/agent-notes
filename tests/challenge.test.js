@@ -67,7 +67,8 @@ test('the production abbey consults its own Q table and allows a sprint past the
     const spawn = game.hunter.destination;
     const start = [game.x,game.z];
     game.found.add('moon');
-    for (let i = 0; i < 1200 && (!game.hunter.visible || game.z-game.hunter.z > 17.4); i++) {
+    // Sidestep late, as the faster warden commits to the entrance corridor.
+    for (let i = 0; i < 1200 && (!game.hunter.visible || game.z-game.hunter.z > 8.5); i++) {
       game.move(0,0,.05);
     }
     assert.ok(game.hunter.visible);

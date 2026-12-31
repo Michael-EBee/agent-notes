@@ -1,4 +1,4 @@
-import { CELL } from './core.js?v=4';
+import { CELL } from './core.js?v=5';
 
 // The workshop uses the compact training plan, the campaign has larger courtyards.
 function layout(grid, height) {
@@ -84,7 +84,9 @@ export function drawPlan(canvas, game, yaw, trail = []) {
     ctx.strokeText(marker.name,x,labelY);
     ctx.fillText(marker.name,x,labelY);
   }
-  if (game.hunter && game.banishedAt == null) {
+  if (game.hunter && game.hunter.mode !== 'shadow' && game.banishedAt == null) {
+    ctx.save();
+    if (game.hunter.reappear > 0) ctx.globalAlpha = 1-game.hunter.reappear/1.2;
     const [x,y] = center(game.hunter.x/CELL,game.hunter.z/CELL);
     if (game.hunter.mode === 'warn') {
       const target = game.hunter.intercept;
@@ -96,6 +98,7 @@ export function drawPlan(canvas, game, yaw, trail = []) {
     ctx.strokeStyle = '#401c1a'; ctx.lineWidth = 5; ctx.stroke();
     ctx.beginPath(); ctx.arc(x,y,6,0,Math.PI*2);
     ctx.fillStyle = '#401c1a'; ctx.fill();
+    ctx.restore();
   }
   ctx.save();
   ctx.translate(...center(game.x/CELL,game.z/CELL)); ctx.rotate(yaw);

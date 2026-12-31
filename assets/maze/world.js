@@ -1,10 +1,10 @@
-import { CELL } from './core.js?v=4';
+import { CELL } from './core.js?v=5';
 import { createArchitecture } from './architecture.js';
 import { loadTextures, createMaterials } from './materials.js?v=4';
 import { buildBridges } from './bridges.js?v=4';
 import { buildBelfry } from './belfry.js?v=4';
-import { buildWarden } from './warden.js?v=4';
-import { buildSanctum, buildEpilogue } from './finale.js?v=4';
+import { buildWarden } from './warden.js?v=5';
+import { buildSanctum, buildEpilogue } from './finale.js?v=5';
 
 const { PI, sin, cos } = Math;
 const half = CELL / 2;

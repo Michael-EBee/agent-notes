@@ -109,7 +109,13 @@ export function buildWarden(T, scene, glowMap) {
     map:glowMap, color:0xffc677, size:.21, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
   }));
   ash.frustumCulled = false;
-  root.add(ash);
+  const shroud = new T.Sprite(new T.SpriteMaterial({
+    map:glowMap, color:0x090615, transparent:true, depthWrite:false,
+  }));
+  shroud.position.y = 1.05;
+  shroud.scale.set(5.8,7,1);
+  const clothAndMetal = [wool,mantle,face.material,brass,ember,spark];
+  root.add(shroud,ash);
   root.visible = false;
   let last;
   const wrap = a => Math.atan2(sin(a),cos(a));
@@ -124,9 +130,15 @@ export function buildWarden(T, scene, glowMap) {
       scarlet.opacity = .74+.25*sin(t*14);
       flare.material.opacity = .55+.36*sin(t*9);
     }
-    if (!hunter || age >= 2.65) { root.visible = false; return; }
+    const shadow = hunter?.mode === 'shadow' && banishedAt == null;
+    if (!hunter || age >= 2.65 || (shadow && hunter.shadowTime >= .65)) {
+      root.visible = false;
+      return;
+    }
     const dt = root.visible ? Math.abs(t-last) : 1;
-    const locked = hunter.visible && banishedAt == null;
+    const fading = shadow ? hunter.shadowTime/.65 : (hunter.reappear || 0)/1.2;
+    const veil = sin(PI*fading);
+    const locked = hunter.visible && banishedAt == null && !shadow && !fading;
     const phased = hunter.mode === 'phase';
     const aim = hunter.headYaw ?? hunter.yaw;
     const shoulders = locked ? aim+Math.max(-1.1,Math.min(1.1,wrap(hunter.yaw-aim))) : hunter.yaw;
@@ -141,24 +153,32 @@ export function buildWarden(T, scene, glowMap) {
     neck.rotation.z = locked ? 0 : .095*cos(t*1.3);
     const vanish = Math.min(1,age/1.32);
     body.visible = vanish < 1;
-    body.scale.set(1-vanish,1-vanish**3,1-vanish);
-    body.position.y = .075*sin(t*2.8) + 2*vanish + (phased ? .28 : 0);
+    // Darkness folds the cloak into the ground. The final banishment rises in gold instead.
+    for (const material of clothAndMetal) {
+      material.transparent = fading > 0;
+      material.opacity = 1-fading;
+    }
+    shroud.visible = fading > 0;
+    shroud.material.opacity = .94*veil;
+    body.scale.set(1-vanish-.55*fading,1-vanish**3-.35*fading,1-vanish-.55*fading);
+    body.position.y = .075*sin(t*2.8) + 2*vanish - 1.35*fading + (phased ? .28 : 0);
     body.rotation.z = .033*sin(t*1.7);
     body.rotation.x = locked ? -.09 : 0;
     brass.emissive.set(age ? 0xffd889 : locked ? 0xbe340c : 0x58200e);
     mantle.emissive.set(age ? 0xc46e26 : phased ? 0x9d1e12 : locked ? 0x391110 : 0);
     spark.color.set(locked ? 0xfff7db : 0xff9e53);
-    glare.material.opacity = locked ? .94+.06*sin(t*9) : .3;
+    glare.material.opacity = locked ? .94+.06*sin(t*9) : .3*(1-fading);
     streak.visible = locked;
-    pool.material.opacity = (phased || locked ? .84 : .39) * (1-vanish);
-    ash.visible = age > 0;
+    pool.material.opacity = (phased || locked ? .84 : .39) * (1-vanish)*(1-fading);
+    ash.visible = age > 0 || fading > 0;
     if (ash.visible) {
-      ash.material.opacity = Math.min(1,2.65-age);
+      ash.material.color.set(age || (shadow && hunter.repelled) ? 0xffc677 : 0xb2a1ec);
+      ash.material.opacity = age ? Math.min(1,2.65-age) : veil*.9;
       for (let i = 0; i < motes.length/3; i++) {
-        const a = i*2.4+age*(.6+sin(i*2));
-        const r = .25+age*(.63+.45*cos(i*5));
+        const a = i*2.4+age*(.6+sin(i*2))+fading*4;
+        const r = .25+age*(.63+.45*cos(i*5))+fading*(.68+.45*sin(i));
         motes[i*3] = r*cos(a);
-        motes[i*3+1] = 1.33+sin(i*31)+age*(.87+.83*cos(i*3));
+        motes[i*3+1] = (1.33+sin(i*31))*(1-.77*fading)+age*(.87+.83*cos(i*3));
         motes[i*3+2] = r*sin(a);
       }
       dust.attributes.position.needsUpdate = true;

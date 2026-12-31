@@ -1,4 +1,4 @@
-import { RELICS } from './levels.js?v=4';
+import { RELICS } from './levels.js?v=5';
 
 // The workshop evolves its teaching grid live. The larger campaign plan is bred
 // offline by the same algorithm and checked against the shipped layout in tests.

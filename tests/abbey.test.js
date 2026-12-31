@@ -2,9 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PRESETS, TILE, cloneGrid } = require('../assets/ai-game-rl');
 const grid = PRESETS.maze.grid;
-let createGame, CELL, RELICS, EXIT, bridge, belfry, sanctum;
+let createGame, CELL, RELICS, EXIT, HITS_REQUIRED, bridge, belfry, sanctum;
 test.before(async () => {
-  ({ createGame, CELL, RELICS, EXIT } = await import('../assets/maze/core.js'));
+  ({ createGame, CELL, RELICS, EXIT, HITS_REQUIRED } = await import('../assets/maze/core.js'));
   const { campaign } = await import('../assets/maze/levels.js');
   [, bridge, belfry, sanctum] = campaign();
 });
@@ -179,23 +179,44 @@ test('wrong notes preserve progress, and only the correct bell opens its shortcu
   assert.ok(belfry.shortcuts.every(({r,c}) => belfry.grid[r][c] === 1));
 });
 
-test('the lamp requires an exposed target within range and permanently stops the hunt', () => {
+test('the lamp needs three separate hits on a solid, exposed target within twelve metres', () => {
   const game = createGame(sanctum);
+  assert.equal(HITS_REQUIRED, 3);
+  assert.equal(game.hits, 0);
   game.x = sanctum.exit.x; game.z = -1;
   assert.equal(game.interact(), 'locked');
   game.x = 66; game.z = 12;
+  const h = game.hunter;
+  Object.assign(h, { x:54,z:12 });
   assert.equal(game.interact(), 'relic');
   assert.ok(!game.ready);
-  const h = game.hunter;
-  Object.assign(h, { x:66,z:0 }); // behind the northern wall, 12 metres away
+  assert.equal(game.interact(), null); // Still in the opening grace period.
+  Object.assign(h, { x:66,z:0,delay:0 }); // Behind the northern wall, 12 metres away.
   assert.equal(game.interact(), null);
   h.x = 53; h.z = 12;
   assert.equal(game.interact(), null);
   h.x = 54; h.mode = 'phase';
   assert.equal(game.interact(), null);
   h.mode = 'chase';
-  assert.equal(game.interact(8), 'banished');
-  assert.equal(game.banishedAt, 8);
+  for (let hit = 1; hit < HITS_REQUIRED; hit++) {
+    assert.equal(game.nearby().name, '举灯击退守钟人');
+    assert.equal(game.interact(hit*8), 'repelled');
+    assert.equal(h.mode, 'shadow');
+    assert.equal(h.echo, game.r * sanctum.grid[0].length + game.c);
+    assert.equal(game.interact(hit*8), null);
+    assert.equal(game.hits, hit);
+    assert.equal(game.banishedAt, null);
+    assert.ok(!game.ready);
+    game.x = sanctum.exit.x; game.z = -1;
+    assert.equal(game.interact(), 'locked');
+    game.x = 66; game.z = 12;
+    Object.assign(h, { x:54, z:12, mode:'chase', reappear:.4 });
+    assert.equal(game.interact(), null);
+    h.reappear = 0;
+  }
+  assert.equal(game.interact(24), 'banished');
+  assert.equal(game.hits, HITS_REQUIRED);
+  assert.equal(game.banishedAt, 24);
   assert.equal(game.interact(), null);
   assert.ok(game.ready);
   game.move(0,0,15);
@@ -205,5 +226,25 @@ test('the lamp requires an exposed target within range and permanently stops the
   assert.equal(game.interact(), 'won');
   game.reset();
   assert.equal(game.banishedAt, null);
+  assert.equal(game.hits, 0);
   assert.ok(!game.ready && game.hunter && !game.found.size);
+});
+
+test('getting caught preserves the lamp and hit count but restarts the encounter safely', () => {
+  const game = createGame(sanctum);
+  const entrance = [game.x,game.z];
+  game.x = 66; game.z = 12;
+  assert.equal(game.interact(), 'relic');
+  Object.assign(game.hunter, { x:60, z:12, mode:'chase', delay:0, lamp:null });
+  assert.equal(game.interact(5), 'repelled');
+  Object.assign(game.hunter, { x:66, z:12, mode:'chase', delay:0, reappear:0, recovery:0 });
+  game.move(0,0,.05);
+  assert.ok(game.caught);
+  assert.deepEqual([game.x,game.z], entrance);
+  assert.equal(game.hits, 1);
+  assert.ok(game.found.has('relic') && !game.ready && game.hunter.delay > 0);
+  assert.equal(game.interact(), null);
+  game.reset();
+  assert.equal(game.hits, 0);
+  assert.ok(!game.found.has('relic'));
 });
